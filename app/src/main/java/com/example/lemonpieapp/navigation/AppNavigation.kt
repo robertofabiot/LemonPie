@@ -23,6 +23,9 @@ fun AppNavigation() {
             HomeScreen(
                 onRoutineSelected = { routineId ->
                     navController.navigate("workout/$routineId")
+                },
+                onNavigateConfig = {
+                    navController.navigate("config")
                 }
             )
         }

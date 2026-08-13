@@ -13,9 +13,10 @@ import com.example.lemonpieapp.data.dao.*
         RoutineExercise::class,
         Inventory::class,
         WorkoutSession::class,
-        SetRecord::class
+        SetRecord::class,
+        GymProfile::class
     ],
-    version = 1, // Si en el futuro cambiamos las tablas, subimos este número
+    version = 9, // Si en el futuro cambiamos las tablas, subimos este número
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -23,5 +24,6 @@ abstract class AppDatabase : RoomDatabase() {
     // Aquí exponemos los DAOs para que la app pueda usarlos
     abstract fun routineDao(): RoutineDao
     abstract fun workoutDao(): WorkoutDao
+    abstract fun inventoryDao(): InventoryDao
 
 }

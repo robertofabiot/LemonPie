@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,6 +27,7 @@ import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
 @Composable
 fun HomeScreen(
     onRoutineSelected: (Int) -> Unit,
+    onNavigateConfig: () -> Unit,
     viewModel: com.example.lemonpieapp.ui.viewmodels.HomeViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val routines by viewModel.routines.collectAsState()
@@ -53,13 +55,25 @@ fun HomeScreen(
                 .padding(paddingValues)
                 .padding(24.dp)
         ) {
-            Text(
-                text = "Tus Rutinas",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 16.dp, bottom = 32.dp)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 32.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Tus Rutinas",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                IconButton(onClick = onNavigateConfig) {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Configuración",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
 
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -392,8 +406,265 @@ fun NumberInput(label: String, value: String, onDecrease: () -> Unit, onIncrease
 }
 
 @Composable
-fun ConfigScreen() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("Configuración e Inventario")
+fun ConfigScreen(
+    viewModel: com.example.lemonpieapp.ui.viewmodels.ConfigViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+) {
+    val gymProfiles by viewModel.gymProfiles.collectAsState()
+    val activeProfile by viewModel.activeProfile.collectAsState()
+    val inventoryList by viewModel.inventoryList.collectAsState()
+    val equipmentTypes by viewModel.equipmentTypes.collectAsState()
+
+    var showAddProfileDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var newProfileName by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var newProfileUnitSystem by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("HYBRID") }
+
+    var showAddInventoryDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var weightValue by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    
+    var showAddCategoryDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var newCategoryName by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var newCategoryAcceptsPlates by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    
+    // Si el perfil es LB o KG, forzamos la unidad. Si es HYBRID, por defecto a kg.
+    val defaultUnit = if (activeProfile?.unitSystem == "LB") "lb" else if (activeProfile?.unitSystem == "KG") "kg" else "kg"
+    var unit by androidx.compose.runtime.remember(activeProfile) { androidx.compose.runtime.mutableStateOf(defaultUnit) }
+    
+    var selectedEquipmentTypeId by androidx.compose.runtime.remember(equipmentTypes) { 
+        androidx.compose.runtime.mutableStateOf(equipmentTypes.firstOrNull()?.id ?: 1) 
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+    ) {
+        Text(
+            text = "Gestor de Perfiles",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold
+        )
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        Text("Perfil Activo: ${activeProfile?.name ?: "Ninguno"} (${activeProfile?.unitSystem ?: ""})")
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        LazyColumn(modifier = Modifier.height(150.dp)) {
+            items(gymProfiles) { profile ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("${profile.name} [${profile.unitSystem}]")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (!profile.isActive) {
+                            Button(onClick = { viewModel.setActiveProfile(profile.id) }) {
+                                Text("Activar")
+                            }
+                        }
+                        IconButton(onClick = { viewModel.deleteGymProfile(profile) }) {
+                            androidx.compose.material3.Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Borrar"
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        
+        Button(onClick = { showAddProfileDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Agregar Perfil de Gimnasio")
+        }
+        
+        Spacer(modifier = Modifier.height(32.dp))
+        
+        Text(
+            text = "Inventario (${activeProfile?.name ?: "Ninguno"})",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold
+        )
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            val groupedInventory = inventoryList.groupBy { it.equipmentTypeId }
+            groupedInventory.forEach { (typeId, items) ->
+                val typeName = equipmentTypes.find { it.id == typeId }?.name ?: "Categoría $typeId"
+                item {
+                    Text(
+                        text = typeName,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+                items(items) { item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("${item.weightValue} ${item.unit}")
+                        IconButton(onClick = { viewModel.deleteInventory(item) }) {
+                            androidx.compose.material3.Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Borrar",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        
+        
+        if (activeProfile != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { showAddInventoryDialog = true }, modifier = Modifier.weight(1f)) {
+                    Text("Agregar Peso")
+                }
+                androidx.compose.material3.OutlinedButton(onClick = { showAddCategoryDialog = true }, modifier = Modifier.weight(1f)) {
+                    Text("Nueva Categoría")
+                }
+            }
+        }
+    }
+
+    if (showAddProfileDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showAddProfileDialog = false },
+            title = { Text("Nuevo Perfil de Gimnasio") },
+            text = {
+                Column {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = newProfileName,
+                        onValueChange = { newProfileName = it },
+                        label = { Text("Nombre (ej. Principal)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Sistema de Unidades:")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = newProfileUnitSystem == "HYBRID", onClick = { newProfileUnitSystem = "HYBRID" })
+                        Text("Híbrido")
+                        Spacer(modifier = Modifier.width(8.dp))
+                        RadioButton(selected = newProfileUnitSystem == "KG", onClick = { newProfileUnitSystem = "KG" })
+                        Text("KG")
+                        Spacer(modifier = Modifier.width(8.dp))
+                        RadioButton(selected = newProfileUnitSystem == "LB", onClick = { newProfileUnitSystem = "LB" })
+                        Text("LB")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.addGymProfile(newProfileName, newProfileUnitSystem)
+                    newProfileName = ""
+                    newProfileUnitSystem = "HYBRID"
+                    showAddProfileDialog = false
+                }) { Text("Crear") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddProfileDialog = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (showAddInventoryDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showAddInventoryDialog = false },
+            title = { Text("Agregar Equipo") },
+            text = {
+                Column {
+                    // EquipementType Selection
+                    Text("Categoría:")
+                    // Para simplificar, usamos botones de radio si hay pocos tipos, o un Column de botones
+                    LazyColumn(modifier = Modifier.heightIn(max = 100.dp)) {
+                        items(equipmentTypes) { type ->
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { selectedEquipmentTypeId = type.id }) {
+                                RadioButton(selected = selectedEquipmentTypeId == type.id, onClick = { selectedEquipmentTypeId = type.id })
+                                Text(type.name)
+                            }
+                        }
+                    }
+                    
+                    Spacer(modifier = Modifier.height(8.dp))
+                    
+                    androidx.compose.material3.OutlinedTextField(
+                        value = weightValue,
+                        onValueChange = { weightValue = it },
+                        label = { Text("Peso (ej. 20.5)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    
+                    if (activeProfile?.unitSystem == "HYBRID") {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = unit == "kg", onClick = { unit = "kg" })
+                            Text("kg")
+                            Spacer(modifier = Modifier.width(8.dp))
+                            RadioButton(selected = unit == "lb", onClick = { unit = "lb" })
+                            Text("lb")
+                        }
+                    } else {
+                        // Display the fixed unit for info
+                        Text("Unidad: $unit", modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.secondary)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val weight = weightValue.toFloatOrNull() ?: 0f
+                    viewModel.addInventory(selectedEquipmentTypeId, weight, unit)
+                    weightValue = ""
+                    showAddInventoryDialog = false
+                }) { Text("Agregar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddInventoryDialog = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (showAddCategoryDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showAddCategoryDialog = false },
+            title = { Text("Nueva Categoría") },
+            text = {
+                Column {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = newCategoryName,
+                        onValueChange = { newCategoryName = it },
+                        label = { Text("Nombre (ej. Bandas Elásticas)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(
+                            checked = newCategoryAcceptsPlates,
+                            onCheckedChange = { newCategoryAcceptsPlates = it }
+                        )
+                        Text("¿Utiliza discos? (Permite calcular combinaciones)")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (newCategoryName.isNotBlank()) {
+                        viewModel.addEquipmentType(newCategoryName, newCategoryAcceptsPlates)
+                        newCategoryName = ""
+                        newCategoryAcceptsPlates = false
+                        showAddCategoryDialog = false
+                    }
+                }) { Text("Crear") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddCategoryDialog = false }) { Text("Cancelar") }
+            }
+        )
     }
 }

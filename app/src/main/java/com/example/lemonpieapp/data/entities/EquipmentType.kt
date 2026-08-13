@@ -7,5 +7,6 @@ import androidx.room.PrimaryKey
 data class EquipmentType(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
-    val isBilateral: Boolean
+    val isBilateral: Boolean = false,
+    val acceptsPlates: Boolean = false
 )

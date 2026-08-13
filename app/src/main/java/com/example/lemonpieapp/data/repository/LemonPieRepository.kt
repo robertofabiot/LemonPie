@@ -13,7 +13,8 @@ import javax.inject.Inject
 
 class LemonPieRepository @Inject constructor(
     private val routineDao: RoutineDao,
-    private val workoutDao: WorkoutDao
+    private val workoutDao: WorkoutDao,
+    private val inventoryDao: com.example.lemonpieapp.data.dao.InventoryDao
 ) {
     suspend fun insertSetRecord(setRecord: SetRecord) {
         workoutDao.insertSetRecord(setRecord)
@@ -24,6 +25,9 @@ class LemonPieRepository @Inject constructor(
     }
 
     suspend fun seedDatabase() {
+        val defaultProfile = com.example.lemonpieapp.data.entities.GymProfile(name = "Principal", isActive = true)
+        val profileId = inventoryDao.insertGymProfile(defaultProfile).toInt()
+
         val equipoBase = EquipmentType(name = "mancuernas", isBilateral = true)
         routineDao.insertEquipmentType(equipoBase)
 
@@ -82,5 +86,39 @@ class LemonPieRepository @Inject constructor(
 
     suspend fun createNewRoutine(name: String) {
         routineDao.insertRoutine(Routine(name = name))
+    }
+
+    // --- Gym Profile & Inventory Methods ---
+    fun getAllGymProfiles(): kotlinx.coroutines.flow.Flow<List<com.example.lemonpieapp.data.entities.GymProfile>> = inventoryDao.getAllGymProfiles()
+    
+    suspend fun getActiveGymProfile(): com.example.lemonpieapp.data.entities.GymProfile? = inventoryDao.getActiveGymProfile()
+
+    suspend fun createGymProfile(name: String, unitSystem: String = "HYBRID") {
+        inventoryDao.insertGymProfile(com.example.lemonpieapp.data.entities.GymProfile(name = name, unitSystem = unitSystem))
+    }
+
+    suspend fun setActiveProfile(profileId: Int) {
+        inventoryDao.deactivateAllProfiles()
+        inventoryDao.activateProfile(profileId)
+    }
+    
+    val equipmentTypes: kotlinx.coroutines.flow.Flow<List<com.example.lemonpieapp.data.entities.EquipmentType>> = routineDao.getAllEquipmentTypes()
+    
+    suspend fun addEquipmentType(name: String, acceptsPlates: Boolean) {
+        routineDao.insertEquipmentType(com.example.lemonpieapp.data.entities.EquipmentType(name = name, isBilateral = false, acceptsPlates = acceptsPlates))
+    }
+    
+    suspend fun deleteGymProfile(profile: com.example.lemonpieapp.data.entities.GymProfile) {
+        inventoryDao.deleteGymProfile(profile)
+    }
+
+    fun getInventoryForProfile(gymProfileId: Int): kotlinx.coroutines.flow.Flow<List<com.example.lemonpieapp.data.entities.Inventory>> = inventoryDao.getInventoryForProfile(gymProfileId)
+
+    suspend fun addInventory(inventory: com.example.lemonpieapp.data.entities.Inventory) {
+        inventoryDao.insertInventory(inventory)
+    }
+    
+    suspend fun deleteInventory(inventory: com.example.lemonpieapp.data.entities.Inventory) {
+        inventoryDao.deleteInventory(inventory)
     }
 }

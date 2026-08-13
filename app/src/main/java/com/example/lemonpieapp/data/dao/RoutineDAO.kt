@@ -27,6 +27,9 @@ interface RoutineDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRoutineExercise(routineExercise: RoutineExercise): Long
 
+    @Query("SELECT * FROM equipment_types")
+    fun getAllEquipmentTypes(): kotlinx.coroutines.flow.Flow<List<EquipmentType>>
+
     @Query("SELECT * FROM routines")
     suspend fun getAllRoutines(): List<Routine>
 
