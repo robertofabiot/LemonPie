@@ -4,17 +4,32 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.example.lemonpieapp.data.entities.EquipmentType
+import com.example.lemonpieapp.data.entities.Exercise
 import com.example.lemonpieapp.data.entities.Routine
+import com.example.lemonpieapp.data.entities.RoutineExercise
 
 @Dao
 @JvmSuppressWildcards
 interface RoutineDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRoutine(routine: Routine): Long
+    
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEquipmentType(equipmentType: EquipmentType): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertExercise(exercise: Exercise): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRoutineExercise(routineExercise: RoutineExercise): Long
 
     @Query("SELECT * FROM routines")
     suspend fun getAllRoutines(): List<Routine>
 
     @Query("SELECT * FROM routines WHERE id = :routineId")
     suspend fun getRoutineById(routineId: Int): Routine?
+
+    @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId")
+    suspend fun getExercisesForRoutine(routineId: Int): List<RoutineExercise>
 }

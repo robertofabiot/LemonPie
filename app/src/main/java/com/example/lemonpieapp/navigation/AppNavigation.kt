@@ -8,6 +8,9 @@ import com.example.lemonpieapp.ui.screens.ConfigScreen
 import com.example.lemonpieapp.ui.screens.HomeScreen
 import com.example.lemonpieapp.ui.screens.WorkoutScreen
 
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+
 @Composable
 fun AppNavigation() {
     // Este controlador es el encargado de cambiar de pantalla
@@ -19,13 +22,15 @@ fun AppNavigation() {
         composable("home") {
             HomeScreen(
                 onRoutineSelected = { routineId ->
-                    // En el futuro, pasaremos este routineId a la siguiente pantalla
-                    navController.navigate("workout")
+                    navController.navigate("workout/$routineId")
                 }
             )
         }
 
-        composable("workout") {
+        composable(
+            route = "workout/{routineId}",
+            arguments = listOf(navArgument("routineId") { type = NavType.IntType })
+        ) {
             WorkoutScreen()
         }
 

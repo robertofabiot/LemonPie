@@ -19,4 +19,7 @@ interface WorkoutDao {
     // Busca todas las series que se hicieron de un ejercicio en una sesión específica.
     @Query("SELECT * FROM set_records WHERE sessionId = :sessionId AND routineExerciseId = :exerciseId")
     suspend fun getSetsForExerciseInSession(sessionId: Int, exerciseId: Int): List<SetRecord>
+
+    @Insert
+    suspend fun insertWorkoutSession(session: WorkoutSession): Long
 }

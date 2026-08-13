@@ -82,31 +82,47 @@ fun RoutineCard(name: String, onClick: () -> Unit) { // <-- 3. Parámetro onClic
     }
 }
 @Composable
-fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
-    // ... (deja todo tu código actual de estados y lógica del reloj igual)
-    // 1. Centralización temporal de la configuración (luego vendrá de DataStore/Room)
+fun WorkoutScreen(viewModel: com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel = androidx.hilt.navigation.compose.hiltViewModel()) {
+    // 1. Escuchamos al "Cerebro" (ViewModel)
+    val currentExercise by viewModel.currentExercise.collectAsState()
+    val currentSetNumber by viewModel.currentSetNumber.collectAsState()
+
     val defaultRestTimeSeconds = 90
 
-    // Estados de la serie
     var currentWeight by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(60.0) }
     var currentReps by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(10) }
-    var currentRir by remember { mutableStateOf(0) }
+    var currentRir by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
 
-    // Estados del descanso
     var isResting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var timeLeft by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
 
-    // 2. Lógica del Temporizador en segundo plano
+    // 2. Pantalla de Victoria (Si el ViewModel dice que no hay más ejercicios)
+    if (currentExercise == null) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "Te mereces un pie de limón 🍋",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        return // Corta la ejecución para no dibujar los botones
+    }
+
+    // Lógica del Temporizador en segundo plano
     androidx.compose.runtime.LaunchedEffect(key1 = isResting, key2 = timeLeft) {
         if (isResting && timeLeft > 0) {
-            kotlinx.coroutines.delay(1000L) // Espera 1 segundo
+            kotlinx.coroutines.delay(1000L)
             timeLeft -= 1
         } else if (isResting && timeLeft <= 0) {
-            isResting = false // El tiempo se acabó, volvemos a la pantalla de la serie
+            isResting = false
         }
     }
 
-    // 3. Control de Vistas: Si está descansando muestra el reloj, si no, muestra los controles
     if (isResting) {
         // --- PANTALLA DE DESCANSO ---
         Column(
@@ -117,13 +133,12 @@ fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Siguiente: Press de Banca",
+                text = "Siguiente: Ejercicio #${currentExercise?.exerciseId} (Serie $currentSetNumber)",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.padding(bottom = 32.dp)
             )
 
-            // Formateador simple para mostrar el tiempo en "MM:SS"
             val minutes = timeLeft / 60
             val seconds = timeLeft % 60
             Text(
@@ -133,13 +148,12 @@ fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
                 color = MaterialTheme.colorScheme.primary
             )
 
-            // Botones rápidos de ajuste
             Row(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.padding(top = 32.dp, bottom = 48.dp)
             ) {
                 OutlinedButton(
-                    onClick = { timeLeft = maxOf(0, timeLeft - 30) }, // Evita que baje de 0
+                    onClick = { timeLeft = kotlin.math.max(0, timeLeft - 30) },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
                 ) {
                     Text("-30s", fontSize = 18.sp)
@@ -152,14 +166,11 @@ fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
                 }
             }
 
-            // Botón para saltar el descanso
-            TextButton(
-                onClick = { isResting = false }
-            ) {
+            TextButton(onClick = { isResting = false }) {
                 Text(
                     text = "SALTAR DESCANSO",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.error // Usamos el Brandy para el salto
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }
@@ -171,8 +182,9 @@ fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // 3. UI Dinámica: Muestra el ID del ejercicio y la serie actual
             Text(
-                text = "Press de Banca",
+                text = "Ejercicio #${currentExercise?.exerciseId}",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold,
@@ -180,7 +192,7 @@ fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
             )
 
             Text(
-                text = "Objetivo: 10 repes con 60 kg",
+                text = "Serie $currentSetNumber de ${currentExercise?.targetSets} | Meta: ${currentExercise?.targetReps} repes",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
@@ -204,7 +216,6 @@ fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Nuevo control para el RIR
             NumberInput(
                 label = "Repeticiones en Reserva (RIR)",
                 value = currentRir.toString(),
@@ -216,20 +227,15 @@ fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
 
             Button(
                 onClick = {
-                    // Llamamos al ViewModel para guardar la serie en Room
                     viewModel.saveSetRecord(
-                        sessionId = 1,
-                        routineExerciseId = 1,
-                        setNumber = 1,
                         weight = currentWeight,
                         reps = currentReps,
                         rir = currentRir
                     )
-                    // Iniciamos el descanso
+
                     timeLeft = defaultRestTimeSeconds
                     isResting = true
                 },
-                // ... (resto del código del botón),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(72.dp),
