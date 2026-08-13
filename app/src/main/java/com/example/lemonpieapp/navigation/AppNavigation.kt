@@ -17,8 +17,11 @@ fun AppNavigation() {
     NavHost(navController = navController, startDestination = "home") {
 
         composable("home") {
-            HomeScreen()
-            // Aquí luego le pasaremos el navController para que un botón nos lleve a "workout"
+            HomeScreen(
+                onRoutineSelected = {
+                    navController.navigate("workout")
+                }
+            )
         }
 
         composable("workout") {
