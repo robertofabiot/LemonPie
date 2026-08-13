@@ -32,111 +32,68 @@ Para asegurar un desarrollo moderno, estable y alineado con las mejores práctic
 
 ## Funcionalidades principales
 
-### Configuración de rutinas
-
-Permite crear rutinas personalizadas, asignando:
-
-- Ejercicios
-- Series (sets)
-- Rangos de repeticiones objetivo
-- Pesos iniciales
-
-### Modo de entrenamiento activo
-
-Una interfaz minimalista que guía al usuario ejercicio por ejercicio.
-
-Para cada serie, la aplicación:
-
-1. Muestra el objetivo de la serie.
-2. Indica el peso y las repeticiones objetivo.
-3. Permite registrar el rendimiento real.
-4. Registra si se alcanzó el fallo muscular.
-5. Inicia automáticamente el temporizador de descanso.
-
 ### Algoritmo Squeeze
 
-El corazón de LemonPie.
-
-El sistema analiza el rendimiento de cada serie y determina automáticamente qué peso utilizar en la siguiente sesión, tomando en cuenta:
+El corazón de LemonPie. El sistema analiza el rendimiento de cada serie y determina automáticamente qué peso utilizar en la siguiente sesión y, de ser necesario, regula la carga dentro de la misma sesión, basándose **únicamente** en:
 
 - Repeticiones objetivo
 - Repeticiones realizadas
-- Fallo muscular
 - Repeticiones en reserva (RIR)
+- Inventario físico disponible
 
 ---
 
-## Squeeze Logic
+## Squeeze Logic & Snap and Convert
 
-La lógica de progresión se basa en la idea de **"exprimir" el rendimiento del músculo antes de aumentar la carga**.
+La lógica de progresión se basa en la idea de **"exprimir" el rendimiento del músculo antes de aumentar la carga** y adaptarse a la realidad física de tu gimnasio.
 
-Después de cada serie, LemonPie toma una decisión siguiendo estas reglas:
+1. **Progresión entre sesiones:** Al terminar un ejercicio, LemonPie calcula un peso teórico para la siguiente sesión:
+   - Si se cumple el objetivo con **RIR > 0** (con margen de esfuerzo), la carga teórica sube un 5%.
+   - Si se cumple el objetivo al límite (**RIR 0**), la carga teórica sube un 2.5%.
+   - Si faltaron 1 o 2 repeticiones a RIR 0, la carga se mantiene.
+   - Si el rendimiento fue muy inferior (faltaron más de 2 repeticiones a RIR 0), la carga teórica se reduce un 10%.
 
-| Resultado | Acción para la siguiente sesión |
-|---|---|
-| Repeticiones objetivo alcanzadas + fallo muscular | Aumentar peso |
-| Repeticiones objetivo alcanzadas + sin fallo | Aumentar peso |
-| Fallo muscular no alcanzado, independientemente de las repeticiones | Mantener peso y recomendar llegar al fallo |
-| Repeticiones objetivo no alcanzadas + fallo muscular | Reducir peso |
+2. **Snap & Convert:** El peso teórico calculado rara vez existe en la vida real (ej. 84 kg en mancuernas). LemonPie cruza este peso con el **inventario físico real** de tu gimnasio, realiza conversiones (kg ↔ lb) si es necesario, y redondea inteligentemente hacia la mancuerna o combinación de discos más cercana disponible.
 
-El objetivo es evitar progresiones arbitrarias y utilizar el rendimiento real del usuario como base para determinar la siguiente carga.
+3. **Autorregulación Intra-sesión:** La fatiga normal no reduce la carga. Sin embargo, si sufres un colapso extremo de rendimiento en medio de un ejercicio (ej. sacar menos de la mitad de las repeticiones objetivo), el algoritmo interviene reduciendo la carga al siguiente peso inferior disponible de tu inventario.
+
+---
+
+## Documentación Adicional
+
+Para entender a fondo las entrañas de LemonPie, puedes consultar la documentación detallada del proyecto:
+- [📖 Esquema de Base de Datos (Room)](Docs/BaseDeDatos.md)
+- [📖 Algoritmo de Progresión Completo](Docs/LemonPieAlgorithm.md)
+- [📖 Fases de Desarrollo Detalladas](Docs/FasesFuturas.md)
 
 ---
 
 ## Roadmap
 
-El desarrollo está dividido en fases para facilitar el aprendizaje de Kotlin y mantener una arquitectura limpia y escalable.
+El desarrollo está estructurado en 5 fases clave, orientadas a modelar un entorno de entrenamiento hiper-realista:
 
-### Fase 1: Fundamentos y base de datos
+### Fase 1: Perfiles de Entorno e Inventario Granular
+- Creación de perfiles de gimnasio (Ej. "Principal", "Casa").
+- Inventario Híbrido: Registro de pesas físicas reales (mancuernas, discos, etc.) con soporte para unidades mixtas (kg y lb simultáneamente).
 
-- Configuración del proyecto en Android Studio.
-- Diseño del esquema de base de datos relacional.
-- Definición de entidades:
-  - `Routine`
-  - `Exercise`
-  - `WorkoutSession`
-  - `SetRecord`
-- Implementación de Room.
-- Pruebas locales de operaciones CRUD:
-  - Crear
-  - Leer
-  - Actualizar
-  - Eliminar
+### Fase 2: Catálogo de Ejercicios y Vínculos Físicos
+- Gestor maestro de ejercicios.
+- Asignación estricta de equipo (vincular cada ejercicio obligatoriamente a una barra, mancuerna, etc., para conectar con el inventario físico).
 
-### Fase 2: Interfaz de configuración
+### Fase 3: Constructor de Rutinas (Planificación Estática)
+- Ensamblaje de rutinas por días.
+- Fijación de metas estáticas (series y repeticiones objetivo), **sin** ingresar pesos predefinidos manualmente.
 
-- Introducción a Jetpack Compose.
-- Creación de las pantallas de configuración.
-- Gestión de rutinas y splits.
-- Adición y configuración de ejercicios.
-- Configuración de series y rangos de repeticiones.
+### Fase 4: Motor de Autorregulación y UI de Entrenamiento (El Núcleo)
+- UI estricta, limpia y guiada.
+- Implementación del Algoritmo Z (progresión matemática basada en RIR y reps).
+- Implementación de la lógica **Snap & Convert** (cruce del algoritmo Z con el inventario del perfil activo).
+- Autorregulación intra-sesión ante colapsos extremos.
 
-### Fase 3: Core Loop — Modo entrenamiento
-
-- Desarrollo de la pantalla de entrenamiento activo.
-- Implementación del flujo ejercicio → serie → descanso.
-- Registro del peso utilizado.
-- Registro de repeticiones realizadas.
-- Registro del fallo muscular.
-- Implementación del temporizador de descanso automático.
-
-### Fase 4: Motor de progresión
-
-- Implementación de la `Squeeze Logic`.
-- Separación de la lógica mediante casos de uso (`Use Cases`).
-- Análisis del rendimiento de la sesión actual.
-- Cálculo de la carga recomendada para la siguiente sesión.
-- Integración del motor de progresión con Room.
-
-### Fase 5: Refinamiento y código abierto
-
-- Revisión y refactorización del código.
-- Mejora de la arquitectura.
-- Implementación de inyección de dependencias con Hilt, si resulta necesario.
-- Pruebas de la aplicación.
-- Corrección de errores.
-- Preparación de la primera versión funcional para uso diario.
-- Publicación del proyecto como código abierto.
+### Fase 5: Analítica y Preservación Local
+- Historial de sesiones y consultas de rendimiento.
+- Edición retrospectiva para corrección de errores.
+- Gestor de respaldo seguro (exportación/importación de base de datos para prevenir pérdida de información).
 
 ---
 

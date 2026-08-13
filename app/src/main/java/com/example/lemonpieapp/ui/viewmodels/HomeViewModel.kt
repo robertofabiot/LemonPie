@@ -15,28 +15,36 @@ class HomeViewModel @Inject constructor(
     private val repository: LemonPieRepository
 ) : ViewModel() {
 
-    // Variable de estado que la UI observará. Empieza vacía.
     private val _routines = MutableStateFlow<List<Routine>>(emptyList())
     val routines: StateFlow<List<Routine>> = _routines
 
     init {
-        // Al instanciar el ViewModel, cargamos las rutinas inmediatamente
         loadRoutines()
     }
 
     private fun loadRoutines() {
         viewModelScope.launch {
             var dbRoutines = repository.getAllRoutines()
-
-            // Si la base de datos está vacía, plantamos la semilla
             if (dbRoutines.isEmpty()) {
                 repository.seedDatabase()
-                // Volvemos a leer después de plantar
                 dbRoutines = repository.getAllRoutines()
             }
-
-            // Actualizamos la variable de estado con los datos reales
             _routines.value = dbRoutines
+        }
+    }
+
+    fun addRoutine(name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            repository.createNewRoutine(name)
+            loadRoutines()
+        }
+    }
+
+    fun deleteRoutine(routine: Routine) {
+        viewModelScope.launch {
+            repository.deleteRoutine(routine)
+            loadRoutines() //
         }
     }
 }

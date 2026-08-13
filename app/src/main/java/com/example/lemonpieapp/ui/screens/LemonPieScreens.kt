@@ -4,6 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -22,45 +25,95 @@ import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
 
 @Composable
 fun HomeScreen(
-    onRoutineSelected: (Int) -> Unit, // Ahora enviamos el ID numérico de la rutina
+    onRoutineSelected: (Int) -> Unit,
     viewModel: com.example.lemonpieapp.ui.viewmodels.HomeViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
-    // Observamos los datos en tiempo real desde el ViewModel
     val routines by viewModel.routines.collectAsState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-    ) {
-        Text(
-            text = "Tus Rutinas",
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 40.dp, bottom = 32.dp)
-        )
+    // Estado para controlar si se muestra la ventana flotante de "Nueva Rutina"
+    var showAddDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var newRoutineName by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            items(routines) { routine ->
-                RoutineCard(
-                    name = routine.name,
-                    // Al hacer clic, enviamos el ID real de la rutina hacia el sistema de navegación
-                    onClick = { onRoutineSelected(routine.id) }
+    androidx.compose.material3.Scaffold(
+        floatingActionButton = {
+            androidx.compose.material3.FloatingActionButton(
+                onClick = { showAddDialog = true },
+                containerColor = MaterialTheme.colorScheme.primary
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = Icons.Default.Add, 
+                    contentDescription = "Agregar Rutina"
                 )
             }
         }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(24.dp)
+        ) {
+            Text(
+                text = "Tus Rutinas",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 16.dp, bottom = 32.dp)
+            )
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(routines) { routine ->
+                    RoutineCard(
+                        name = routine.name,
+                        onClick = { onRoutineSelected(routine.id) },
+                        onDelete = { viewModel.deleteRoutine(routine) }
+                    )
+                }
+            }
+        }
+    }
+
+    // Ventana emergente (Dialog) para escribir el nombre de la rutina
+    if (showAddDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text("Nueva Rutina") },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = newRoutineName,
+                    onValueChange = { newRoutineName = it },
+                    label = { Text("Nombre (ej. Día de Brazo)") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.addRoutine(newRoutineName)
+                        newRoutineName = ""
+                        showAddDialog = false
+                    }
+                ) {
+                    Text("Crear")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 
 @Composable
-fun RoutineCard(name: String, onClick: () -> Unit) { // <-- 3. Parámetro onClick
+fun RoutineCard(name: String, onClick: () -> Unit, onDelete: () -> Unit = {}) { 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }, // <-- 4. Hace que la tarjeta responda al toque
+            .clickable { onClick() }, 
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -70,14 +123,24 @@ fun RoutineCard(name: String, onClick: () -> Unit) { // <-- 3. Parámetro onClic
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Text(text = "▶", color = MaterialTheme.colorScheme.primary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onDelete) {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Borrar rutina",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+                Text(text = "▶", color = MaterialTheme.colorScheme.primary)
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.example.lemonpieapp.data.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -38,4 +39,7 @@ interface RoutineDao {
     @Transaction
     @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId ORDER BY orderIndex ASC")
     suspend fun getExercisesWithDetailsForRoutine(routineId: Int): List<RoutineExerciseWithExercise>
+
+    @Delete
+    suspend fun deleteRoutine(routine: Routine): Int
 }

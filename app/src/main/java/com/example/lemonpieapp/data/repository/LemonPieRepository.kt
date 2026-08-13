@@ -75,4 +75,12 @@ class LemonPieRepository @Inject constructor(
     suspend fun getExercisesWithDetailsForRoutine(routineId: Int): List<RoutineExerciseWithExercise> {
         return routineDao.getExercisesWithDetailsForRoutine(routineId)
     }
+
+    suspend fun deleteRoutine(routine: Routine) {
+        routineDao.deleteRoutine(routine)
+    }
+
+    suspend fun createNewRoutine(name: String) {
+        routineDao.insertRoutine(Routine(name = name))
+    }
 }
