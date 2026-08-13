@@ -38,13 +38,13 @@ Aquí se concentra la lógica pesada de hipertrofia y sobrecarga progresiva.
 
 - **UI Estricta y Limpia:** La interfaz mostrará una instrucción directa sin histórico visible (Ej. "4 sets y 10 repes con 65 kg").
 
-- **Algoritmo de Cálculo de Peso (Z):**
+- **Algoritmo de Cálculo de Peso Teórico:**
 
   - Busca el último registro de ese ejercicio. Si no hay historial, el campo de peso arranca en blanco para que el usuario calibre.
 
-  - **Progresión:** Si la sesión anterior cumplió o superó las repeticiones objetivo, sugiere un incremento de peso. Si faltó por poco, mantiene. Si faltó mucho, sugiere una descarga.
+  - **Progresión (Entre Sesiones):** Utiliza una matriz basada estrictamente en RIR y Repeticiones. Sugiere incrementos agresivos (5%) con RIR > 0, conservadores (2.5%) con RIR 0, mantenimiento ante un margen de fallo aceptable (1 o 2 reps), o descargas (-10%) si no se alcanza el objetivo.
 
-  - **Autorregulación Intra-sesión:** Si en la Serie 1 el usuario reporta un RIR 0, el algoritmo detecta fatiga prematura y ajusta (baja) automáticamente el peso sugerido para las series 2, 3 y 4.
+  - **Autorregulación Intra-sesión:** A diferencia de sistemas tradicionales, la fatiga normal (caída leve de repeticiones a RIR 0) NO penaliza ni reduce el peso sugerido para las siguientes series. Solo intervendrá recomendando una bajada de peso ante un **colapso extremo** (sacar menos de la mitad de las repeticiones objetivo).
 
 - **Ajuste a la Realidad (Snap & Convert):**
 
