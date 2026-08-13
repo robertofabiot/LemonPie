@@ -82,8 +82,10 @@ fun RoutineCard(name: String, onClick: () -> Unit) { // <-- 3. Parámetro onClic
     }
 }
 @Composable
-fun WorkoutScreen(viewModel: com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel = androidx.hilt.navigation.compose.hiltViewModel()) {
-    // 1. Escuchamos al "Cerebro" (ViewModel)
+fun WorkoutScreen(
+    onNavigateHome: () -> Unit, // <-- Agregamos el parámetro de navegación
+    viewModel: com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+) {
     val currentExercise by viewModel.currentExercise.collectAsState()
     val currentSetNumber by viewModel.currentSetNumber.collectAsState()
 
@@ -96,7 +98,7 @@ fun WorkoutScreen(viewModel: com.example.lemonpieapp.ui.viewmodels.WorkoutViewMo
     var isResting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var timeLeft by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
 
-    // 2. Pantalla de Victoria (Si el ViewModel dice que no hay más ejercicios)
+    // Pantalla de Victoria
     if (currentExercise == null) {
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -104,13 +106,33 @@ fun WorkoutScreen(viewModel: com.example.lemonpieapp.ui.viewmodels.WorkoutViewMo
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Te mereces un pie de limón 🍋",
+                text = "You deserve a LemonPie! 🍋",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 32.dp)
             )
+
+            // <-- Nuevo botón para volver al inicio
+            Button(
+                onClick = onNavigateHome,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+            ) {
+                Text(
+                    text = "VOLVER AL INICIO",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
-        return // Corta la ejecución para no dibujar los botones
+        return
     }
 
     // Lógica del Temporizador en segundo plano
@@ -133,7 +155,7 @@ fun WorkoutScreen(viewModel: com.example.lemonpieapp.ui.viewmodels.WorkoutViewMo
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Siguiente: Ejercicio #${currentExercise?.exerciseId} (Serie $currentSetNumber)",
+                text = "Siguiente: ${currentExercise?.exercise?.name} (Serie $currentSetNumber)",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.padding(bottom = 32.dp)
@@ -184,7 +206,7 @@ fun WorkoutScreen(viewModel: com.example.lemonpieapp.ui.viewmodels.WorkoutViewMo
         ) {
             // 3. UI Dinámica: Muestra el ID del ejercicio y la serie actual
             Text(
-                text = "Ejercicio #${currentExercise?.exerciseId}",
+                text = "${currentExercise?.exercise?.name}",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold,
@@ -192,7 +214,7 @@ fun WorkoutScreen(viewModel: com.example.lemonpieapp.ui.viewmodels.WorkoutViewMo
             )
 
             Text(
-                text = "Serie $currentSetNumber de ${currentExercise?.targetSets} | Meta: ${currentExercise?.targetReps} repes",
+                text = "Serie $currentSetNumber de ${currentExercise?.routineExercise?.targetSets} | Meta: ${currentExercise?.routineExercise?.targetReps} repes",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)

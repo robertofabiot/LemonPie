@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lemonpieapp.data.entities.RoutineExercise
+import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,25 +25,22 @@ class WorkoutViewModel @Inject constructor(
         private set
 
     // --- ESTADOS PARA LA INTERFAZ ---
-    private var workoutExercises: List<RoutineExercise> = emptyList()
+    private var workoutExercises: List<RoutineExerciseWithExercise> = emptyList()
     private var currentExerciseIndex = 0
 
-    // Observables que la UI leerá para actualizar la pantalla
-    private val _currentExercise = MutableStateFlow<RoutineExercise?>(null)
-    val currentExercise: StateFlow<RoutineExercise?> = _currentExercise
+    private val _currentExercise = MutableStateFlow<RoutineExerciseWithExercise?>(null)
+    val currentExercise: StateFlow<RoutineExerciseWithExercise?> = _currentExercise
 
     private val _currentSetNumber = MutableStateFlow(1)
     val currentSetNumber: StateFlow<Int> = _currentSetNumber
 
     init {
         viewModelScope.launch {
-            // 1. Creamos la sesión en la base de datos
             currentSessionId = repository.createWorkoutSession(routineId)
 
-            // 2. Cargamos los ejercicios de esta rutina
-            workoutExercises = repository.getExercisesForRoutine(routineId)
+            // Usamos la nueva función que trae los nombres
+            workoutExercises = repository.getExercisesWithDetailsForRoutine(routineId)
 
-            // 3. Colocamos el primer ejercicio en el estado observable
             if (workoutExercises.isNotEmpty()) {
                 _currentExercise.value = workoutExercises[currentExerciseIndex]
             }
@@ -59,7 +57,7 @@ class WorkoutViewModel @Inject constructor(
 
             val newSet = SetRecord(
                 sessionId = currentSessionId,
-                routineExerciseId = exerciseToSave.id,
+                routineExerciseId = exerciseToSave.routineExercise.id,
                 setNumber = setNum,
                 weightUsed = weight,
                 repsCompleted = reps,
@@ -68,7 +66,7 @@ class WorkoutViewModel @Inject constructor(
             repository.insertSetRecord(newSet)
 
             // Revisamos cuántas series tiene configurado este ejercicio en particular
-            if (setNum < exerciseToSave.targetSets) {
+            if (setNum < exerciseToSave.routineExercise.targetSets) {
                 // Siguiente serie del mismo ejercicio
                 _currentSetNumber.value = setNum + 1
             } else {

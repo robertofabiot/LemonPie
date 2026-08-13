@@ -31,7 +31,12 @@ fun AppNavigation() {
             route = "workout/{routineId}",
             arguments = listOf(navArgument("routineId") { type = NavType.IntType })
         ) {
-            WorkoutScreen()
+            WorkoutScreen(
+                onNavigateHome = {
+                    // Limpia el historial de pantallas y vuelve a "home"
+                    navController.popBackStack("home", inclusive = false)
+                }
+            )
         }
 
         composable("config") {

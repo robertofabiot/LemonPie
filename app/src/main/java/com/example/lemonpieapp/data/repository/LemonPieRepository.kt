@@ -6,6 +6,7 @@ import com.example.lemonpieapp.data.entities.EquipmentType
 import com.example.lemonpieapp.data.entities.Exercise
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExercise
+import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WorkoutSession
 import javax.inject.Inject
@@ -69,5 +70,9 @@ class LemonPieRepository @Inject constructor(
 
     suspend fun getExercisesForRoutine(routineId: Int): List<RoutineExercise> {
         return routineDao.getExercisesForRoutine(routineId)
+    }
+
+    suspend fun getExercisesWithDetailsForRoutine(routineId: Int): List<RoutineExerciseWithExercise> {
+        return routineDao.getExercisesWithDetailsForRoutine(routineId)
     }
 }
