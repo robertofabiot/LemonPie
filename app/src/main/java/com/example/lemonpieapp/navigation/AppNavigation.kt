@@ -18,7 +18,8 @@ fun AppNavigation() {
 
         composable("home") {
             HomeScreen(
-                onRoutineSelected = {
+                onRoutineSelected = { routineId ->
+                    // En el futuro, pasaremos este routineId a la siguiente pantalla
                     navController.navigate("workout")
                 }
             )

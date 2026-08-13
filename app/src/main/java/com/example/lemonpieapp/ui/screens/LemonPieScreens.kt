@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,9 +19,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
+
 @Composable
-fun HomeScreen(onRoutineSelected: () -> Unit) { // <-- 1. Agregamos el parámetro aquí
-    val mockRoutines = listOf("Día de Empuje (Push)", "Día de Tirón (Pull)", "Día de Pierna (Legs)")
+fun HomeScreen(
+    onRoutineSelected: (Int) -> Unit, // Ahora enviamos el ID numérico de la rutina
+    viewModel: com.example.lemonpieapp.ui.viewmodels.HomeViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+) {
+    // Observamos los datos en tiempo real desde el ViewModel
+    val routines by viewModel.routines.collectAsState()
 
     Column(
         modifier = Modifier
@@ -38,9 +44,12 @@ fun HomeScreen(onRoutineSelected: () -> Unit) { // <-- 1. Agregamos el parámetr
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            items(mockRoutines) { routineName ->
-                // 2. Pasamos el clic de la tarjeta hacia arriba
-                RoutineCard(name = routineName, onClick = { onRoutineSelected() })
+            items(routines) { routine ->
+                RoutineCard(
+                    name = routine.name,
+                    // Al hacer clic, enviamos el ID real de la rutina hacia el sistema de navegación
+                    onClick = { onRoutineSelected(routine.id) }
+                )
             }
         }
     }
