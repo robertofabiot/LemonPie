@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -14,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
 @Composable
 fun HomeScreen(onRoutineSelected: () -> Unit) { // <-- 1. Agregamos el parámetro aquí
     val mockRoutines = listOf("Día de Empuje (Push)", "Día de Tirón (Pull)", "Día de Pierna (Legs)")
@@ -69,13 +73,15 @@ fun RoutineCard(name: String, onClick: () -> Unit) { // <-- 3. Parámetro onClic
     }
 }
 @Composable
-fun WorkoutScreen() {
+fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
+    // ... (deja todo tu código actual de estados y lógica del reloj igual)
     // 1. Centralización temporal de la configuración (luego vendrá de DataStore/Room)
     val defaultRestTimeSeconds = 90
 
     // Estados de la serie
     var currentWeight by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(60.0) }
     var currentReps by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(10) }
+    var currentRir by remember { mutableStateOf(0) }
 
     // Estados del descanso
     var isResting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -161,14 +167,14 @@ fun WorkoutScreen() {
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 32.dp)
+                modifier = Modifier.padding(top = 16.dp)
             )
 
             Text(
                 text = "Objetivo: 10 repes con 60 kg",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.padding(top = 8.dp, bottom = 48.dp)
+                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
             )
 
             NumberInput(
@@ -178,7 +184,7 @@ fun WorkoutScreen() {
                 onIncrease = { currentWeight += 2.5 }
             )
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             NumberInput(
                 label = "Repeticiones logradas",
@@ -187,14 +193,34 @@ fun WorkoutScreen() {
                 onIncrease = { currentReps += 1 }
             )
 
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Nuevo control para el RIR
+            NumberInput(
+                label = "Repeticiones en Reserva (RIR)",
+                value = currentRir.toString(),
+                onDecrease = { if (currentRir > 0) currentRir -= 1 },
+                onIncrease = { currentRir += 1 }
+            )
+
             Spacer(modifier = Modifier.weight(1f))
 
             Button(
                 onClick = {
-                    // Al registrar, establecemos el tiempo inicial y cambiamos la pantalla
+                    // Llamamos al ViewModel para guardar la serie en Room
+                    viewModel.saveSetRecord(
+                        sessionId = 1,
+                        routineExerciseId = 1,
+                        setNumber = 1,
+                        weight = currentWeight,
+                        reps = currentReps,
+                        rir = currentRir
+                    )
+                    // Iniciamos el descanso
                     timeLeft = defaultRestTimeSeconds
                     isResting = true
                 },
+                // ... (resto del código del botón),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(72.dp),

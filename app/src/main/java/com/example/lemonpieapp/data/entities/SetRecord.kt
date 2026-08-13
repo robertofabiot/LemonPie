@@ -18,7 +18,7 @@ data class SetRecord(
     val sessionId: Int,
     val routineExerciseId: Int,
     val setNumber: Int,
-    val weightUsed: Float,
+    val weightUsed: Double,
     val repsCompleted: Int,
     val hitFailure: Boolean
 )
