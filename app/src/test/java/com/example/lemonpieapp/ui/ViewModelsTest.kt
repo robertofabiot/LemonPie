@@ -10,7 +10,9 @@ import com.example.lemonpieapp.data.entities.LoadType
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
+import com.example.lemonpieapp.data.entities.WorkoutSession
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.domain.RESUME_MILLIS
 import com.example.lemonpieapp.domain.SetResult
 import com.example.lemonpieapp.domain.WeekDay
 import com.example.lemonpieapp.domain.Weight
@@ -240,6 +242,7 @@ class ViewModelsTest {
         first.training { it.setNumber == 2 }
 
         // 40 kg, 10 de 10 y con margen: un 5 % más son 42 kg, y el primero que hay es 42,5.
+        repository.finishWorkoutSession(1)
         assertEquals(kg(42.5), workoutViewModel().training().weight)
     }
 
@@ -356,6 +359,53 @@ class ViewModelsTest {
 
         assertTrue(viewModel.training { it.exerciseId == 1 }.mustChooseWeight)
         assertEquals(0.0, savedSets(id).single().weightUsed, 0.0)
+    }
+
+    @Test
+    fun `un entrenamiento a medias sigue donde quedo`() = runBlocking {
+        val before = workoutViewModel()
+        before.start(60.0)
+        before.saveSet(rir = 0)
+        before.training { it.setNumber == 2 }
+
+        // Otra instancia, como después de que el sistema cierre la app.
+        val after = workoutViewModel()
+        assertEquals(kg(60.0), after.training { it.setNumber == 2 }.weight)
+        after.changeReps(-6)
+        after.saveSet(rir = 0)
+        assertEquals(kg(57.5), after.training { it.setNumber == 3 }.weight)
+        assertEquals(listOf(10, 4), savedSets(1).map { it.repsCompleted })
+        assertEquals(1, db.workoutDao().getSessions().size)
+    }
+
+    @Test
+    fun `uno de hace dias no se retoma y cuenta como historial`() = runBlocking {
+        val old = db.workoutDao().insertSession(
+            WorkoutSession(routineId = 1, gymProfileId = 1, startedAt = System.currentTimeMillis() - 2 * RESUME_MILLIS)
+        ).toInt()
+        repository.insertSetRecord(
+            SetRecord(
+                sessionId = old, exerciseId = 1, setNumber = 1, targetReps = 10,
+                weightUsed = 60.0, unit = WeightUnit.KG, repsCompleted = 10, rir = 0
+            )
+        )
+        val first = workoutViewModel().training()
+        assertEquals(1, first.setNumber)
+        assertEquals(kg(62.5), first.weight)
+    }
+
+    @Test
+    fun `si ya estaban todas las series lo da por terminado`() = runBlocking {
+        val viewModel = workoutViewModel()
+        viewModel.start()
+        viewModel.saveSet(rir = 0)
+        viewModel.training { it.setNumber == 2 }
+        val (bench, others) = repository.getExercisesWithDetailsForRoutine(1).first().partition { it.exercise.id == 1 }
+        others.forEach { repository.removeFromRoutine(it.routineExercise) }
+        repeat(3) { repository.changeTargetSets(bench.single().routineExercise.id, -1) }
+
+        workoutViewModel().state.await { it is WorkoutState.Finished }
+        assertNotNull(db.workoutDao().getSessions().single().finishedAt)
     }
 
     @Test

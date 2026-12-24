@@ -102,10 +102,14 @@ class LemonPieRepository @Inject constructor(
     suspend fun removeExercise(exerciseId: Int) = routineDao.removeExercise(exerciseId)
 
     // --- Entrenamiento ---
-    /** Los ejercicios de la rutina, en orden, con el peso que toca en el gimnasio en uso. */
-    fun getPlan(routineId: Int): Flow<List<PlannedExercise>> = combine(
+    /**
+     * Los ejercicios de la rutina, en orden, con el peso que toca en el gimnasio en uso.
+     *
+     * @param openSession la que está en curso. No cuenta como historial: el peso sale de la anterior.
+     */
+    fun getPlan(routineId: Int, openSession: WorkoutSession? = null): Flow<List<PlannedExercise>> = combine(
         routineDao.getExercisesWithDetailsForRoutine(routineId),
-        workoutDao.getLastSets(routineId),
+        workoutDao.getLastSets(routineId, openSession?.id ?: 0),
         activeWeights
     ) { exercises, lastSets, weights ->
         val setsByExercise = lastSets.groupBy { it.record.exerciseId }
@@ -126,6 +130,10 @@ class LemonPieRepository @Inject constructor(
                 }
             }
         }
+
+    fun getSessionsSince(since: Long): Flow<List<WorkoutSession>> = workoutDao.getSessionsSince(since)
+
+    suspend fun getSets(session: WorkoutSession): List<SetRecord> = workoutDao.getSets(session.id)
 
     suspend fun createWorkoutSession(routineId: Int): Int {
         val session = WorkoutSession(

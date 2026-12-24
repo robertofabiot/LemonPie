@@ -8,9 +8,11 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import com.example.lemonpieapp.domain.PlannedExercise
+import com.example.lemonpieapp.domain.RESUME_MILLIS
 import com.example.lemonpieapp.domain.SetResult
 import com.example.lemonpieapp.domain.Squeeze
 import com.example.lemonpieapp.domain.Weight
+import com.example.lemonpieapp.domain.canResume
 import com.example.lemonpieapp.domain.result
 import com.example.lemonpieapp.domain.step
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -87,9 +89,17 @@ class WorkoutViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            plan = repository.getPlan(routineId).first().flatMap { exercise ->
+            val now = System.currentTimeMillis()
+            val open = repository.getSessionsSince(now - RESUME_MILLIS).first().find { it.routineId == routineId && it.canResume(now) }
+            if (open != null) {
+                sessionId = open.id
+                records += repository.getSets(open)
+            }
+            plan = repository.getPlan(routineId, open).first().flatMap { exercise ->
                 (1..exercise.item.routineExercise.targetSets).map { PlannedSet(exercise, it) }
             }
+            // La app se cerró justo antes de terminar, o se quitó de la rutina lo que faltaba.
+            if (open != null && current == null) repository.finishWorkoutSession(open.id)
             showCurrentSet()
         }
     }
@@ -166,9 +176,12 @@ class WorkoutViewModel @Inject constructor(
         }
         val (exercise, target) = set.planned.item.run { exercise to routineExercise }
         val weights = set.planned.weights
-        val last = records.lastOrNull { it.exerciseId == exercise.id && correcting == null }?.result
+        val done = records.filter { it.exerciseId == exercise.id }
+        // El objetivo sin peso ya puede haber subido en la rutina, pero para la próxima vez.
+        val targetReps = done.firstOrNull()?.targetReps ?: target.targetReps
+        val last = done.lastOrNull().takeIf { correcting == null }?.result
         val weight = correcting?.result?.weight
-            ?: last?.let { Squeeze.nextSetWeight(it, target.targetReps, weights) }
+            ?: last?.let { Squeeze.nextSetWeight(it, targetReps, weights) }
             ?: set.planned.weight
         _state.value = WorkoutState.Training(
             exerciseId = exercise.id,
@@ -177,8 +190,8 @@ class WorkoutViewModel @Inject constructor(
             totalSets = target.targetSets,
             weight = weight.takeIf { weights.isNotEmpty() },
             weights = weights,
-            reps = correcting?.repsCompleted ?: target.targetReps,
-            targetReps = target.targetReps,
+            reps = correcting?.repsCompleted ?: targetReps,
+            targetReps = targetReps,
             isUnilateral = exercise.isUnilateral,
             failedSet = last.takeIf { it?.weight != weight }
         )
