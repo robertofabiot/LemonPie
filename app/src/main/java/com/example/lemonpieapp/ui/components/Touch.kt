@@ -147,6 +147,18 @@ fun StepAction(icon: ImageVector, label: String, onStep: () -> Unit, modifier: M
     }
 }
 
+/** Un valor que se cambia donde se lee, con un botón a cada lado. */
+@Composable
+fun SmallStepper(value: Int, name: String, onStep: (Int) -> Unit, text: String = "$value") {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StepAction(LemonIcons.Minus, "Menos $name", { onStep(-1) }, iconSize = 20.dp)
+        Box(Modifier.widthIn(min = 28.dp), contentAlignment = Alignment.Center) {
+            RollingNumber(text, value.toDouble(), MaterialTheme.typography.titleLarge)
+        }
+        StepAction(LemonIcons.Plus, "Más $name", { onStep(1) }, iconSize = 20.dp)
+    }
+}
+
 /** Una línea de una lista: el nombre a la izquierda y un dato suave a la derecha. */
 @Composable
 fun ListRow(

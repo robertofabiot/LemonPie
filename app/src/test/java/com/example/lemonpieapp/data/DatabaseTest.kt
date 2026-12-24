@@ -10,6 +10,7 @@ import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import com.example.lemonpieapp.domain.WeekDay
+import com.example.lemonpieapp.domain.Weight
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -189,5 +190,62 @@ class DatabaseTest {
         assertEquals(listOf(3), repository.exercises.first().map { it.id })
         assertEquals(listOf(3), planned().map { it.exercise.id })
         assertEquals(1, db.workoutDao().getSetsForExerciseInSession(sessionId, exerciseId = 1).size)
+    }
+
+    // --- Pesos propuestos ---
+
+    /** Una sesión con una serie de press de banca por cada peso, todas de 10 con objetivo 10. */
+    private suspend fun trainBench(routineId: Int, vararg weights: Double, rir: Int = 0) {
+        val sessionId = repository.createWorkoutSession(routineId)
+        weights.forEachIndexed { i, weight ->
+            repository.insertSetRecord(
+                SetRecord(
+                    sessionId = sessionId, exerciseId = 1, setNumber = i + 1, targetReps = 10,
+                    weightUsed = weight, unit = WeightUnit.KG, repsCompleted = 10, rir = rir
+                )
+            )
+        }
+    }
+
+    private suspend fun plannedBench(routineId: Int) =
+        repository.getPlan(routineId).first().single { it.item.exercise.id == 1 }.weight
+
+    @Test
+    fun `sin historial no propone peso y ofrece los del gimnasio en uso`() = runBlocking {
+        val (bench, _, triceps) = repository.getPlan(1).first()
+        assertNull(bench.weight)
+        assertEquals(listOf(20.0, 22.5, 25.0), bench.weights.take(3).map { it.value })
+        assertEquals((5..50 step 5).map { it.toDouble() }, triceps.weights.map { it.value })
+    }
+
+    @Test
+    fun `la primera vez cuenta el ultimo peso y despues el inicial`() = runBlocking {
+        trainBench(1, 20.0, 30.0, 40.0)
+        assertEquals(Weight(42.5, WeightUnit.KG), plannedBench(1))
+        trainBench(1, 42.5, 50.0)
+        assertEquals(Weight(45.0, WeightUnit.KG), plannedBench(1))
+    }
+
+    @Test
+    fun `parte de la misma rutina y si no hay de cualquier otra`() = runBlocking {
+        repository.addExerciseToRoutine(2, 1)
+        trainBench(1, 60.0)
+        assertEquals(Weight(62.5, WeightUnit.KG), plannedBench(2))
+        trainBench(2, 80.0)
+        assertEquals(Weight(62.5, WeightUnit.KG), plannedBench(1))
+        assertEquals(Weight(82.5, WeightUnit.KG), plannedBench(2))
+    }
+
+    @Test
+    fun `el peso se busca en el gimnasio en uso y si no tiene ninguno se puede entrenar igual`() = runBlocking {
+        trainBench(1, 60.0)
+        repository.createGymProfile("Casa", UnitSystem.LB)
+        val home = gyms().single { it.name == "Casa" }
+        repository.setActiveProfile(home.id)
+        assertEquals(Weight(140.0, WeightUnit.LB), plannedBench(1))
+
+        repository.addInventory(Inventory(gymProfileId = home.id, equipmentTypeId = 1, weightValue = 45.0, unit = WeightUnit.LB))
+        repository.addInventory(Inventory(gymProfileId = home.id, equipmentTypeId = 2, weightValue = 25.0, unit = WeightUnit.LB))
+        assertEquals(Weight(145.0, WeightUnit.LB), plannedBench(1))
     }
 }

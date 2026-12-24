@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import com.example.lemonpieapp.ui.theme.Motion
 
 private data class Digit(val char: Char?, val value: Double)
@@ -67,6 +69,22 @@ fun RollingNumber(
                     Text(digit.char?.toString().orEmpty(), style = style, maxLines = 1, softWrap = false)
                 }
             }
+        }
+    }
+}
+
+/** El tamaño que entra en el ancho disponible. No crece con la letra del sistema: ya es enorme. */
+@Composable
+fun numberStyle(text: String, height: Dp, maxWidth: Dp): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = MaterialTheme.typography.displayLarge
+    return remember(text.length, height, maxWidth, density) {
+        with(density) {
+            val style = base.copy(fontSize = height.toSp())
+            val widest = measurer.measure(text.map { if (it.isDigit()) '0' else it }.joinToString(""), style).size.width
+            val scale = (maxWidth.toPx() * 0.96f / widest).coerceAtMost(1f)
+            style.copy(fontSize = height.toSp() * scale)
         }
     }
 }

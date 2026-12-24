@@ -54,7 +54,9 @@ import com.example.lemonpieapp.ui.components.RollingNumber
 import com.example.lemonpieapp.ui.components.TextAction
 import com.example.lemonpieapp.ui.components.Title
 import com.example.lemonpieapp.ui.components.circleReveal
+import com.example.lemonpieapp.ui.components.numberStyle
 import com.example.lemonpieapp.ui.components.rememberLast
+import com.example.lemonpieapp.ui.formatClock
 import com.example.lemonpieapp.ui.theme.Cream
 import com.example.lemonpieapp.ui.theme.Ink
 import com.example.lemonpieapp.ui.theme.Lemon
@@ -154,7 +156,7 @@ private fun RestContent(
             }
             Spacer(Modifier.weight(0.42f))
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val text = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+                val text = formatClock(seconds)
                 RollingNumber(
                     text, seconds.toDouble(), numberStyle(text, 120.dp, maxWidth).copy(color = Ink),
                     Modifier.offset(x = (-4).dp), isClock = true

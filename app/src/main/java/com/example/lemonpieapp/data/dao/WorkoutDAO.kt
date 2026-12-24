@@ -4,14 +4,26 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
+import com.example.lemonpieapp.data.entities.LastSet
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WorkoutSession
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 @JvmSuppressWildcards
 interface WorkoutDao {
     @Insert
     suspend fun insertSession(session: WorkoutSession): Long
+
+    @Query("SELECT * FROM workout_sessions ORDER BY id")
+    suspend fun getSessions(): List<WorkoutSession>
+
+    /** Las sesiones empezadas desde [since], de la más nueva a la más vieja. */
+    @Query("SELECT * FROM workout_sessions WHERE startedAt >= :since ORDER BY id DESC")
+    fun getSessionsSince(since: Long): Flow<List<WorkoutSession>>
+
+    @Query("SELECT * FROM set_records WHERE sessionId = :sessionId ORDER BY id")
+    suspend fun getSets(sessionId: Int): List<SetRecord>
 
     @Query("UPDATE workout_sessions SET finishedAt = :finishedAt WHERE id = :sessionId")
     suspend fun finishSession(sessionId: Int, finishedAt: Long): Int
@@ -24,4 +36,22 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM set_records WHERE sessionId = :sessionId AND exerciseId = :exerciseId ORDER BY setNumber")
     suspend fun getSetsForExerciseInSession(sessionId: Int, exerciseId: Int): List<SetRecord>
+
+    /**
+     * Las series de la última sesión de cada ejercicio de la rutina: la última hecha en esa rutina
+     * o, si no hay ninguna, en cualquier otra. No cuenta [openSessionId], la que está en curso.
+     */
+    @Query(
+        """
+        SELECT s.*, s.sessionId = (SELECT MIN(sessionId) FROM set_records WHERE exerciseId = s.exerciseId) AS wasFirstTime
+        FROM routine_exercises re JOIN set_records s ON s.exerciseId = re.exerciseId
+        WHERE re.routineId = :routineId AND s.sessionId = (
+            SELECT ws.id FROM workout_sessions ws JOIN set_records r ON r.sessionId = ws.id
+            WHERE r.exerciseId = re.exerciseId AND ws.id != :openSessionId
+            ORDER BY ws.routineId = :routineId DESC, ws.id DESC LIMIT 1
+        )
+        ORDER BY s.setNumber
+        """
+    )
+    fun getLastSets(routineId: Int, openSessionId: Int): Flow<List<LastSet>>
 }

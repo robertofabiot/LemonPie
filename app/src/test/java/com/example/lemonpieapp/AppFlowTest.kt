@@ -4,87 +4,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowLooper
 
-/**
- * Recorre la app real, con su base de datos y Hilt, desde una instalación limpia.
- */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi")
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-class AppFlowTest {
-
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
-    private fun count(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().size
-
-    private fun waitFor(text: String, times: Int = 1) = compose.waitUntil(5_000) { count(text) == times }
-
-    private fun waitForLabel(label: String) =
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().size == 1 }
-
-    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
-
-    private fun tapLabel(label: String) = compose.onNodeWithContentDescription(label).performClick()
-
-    @Test
-    fun `se entrena desde hoy tocando una sola vez por serie`() {
-        waitFor("¿Qué entrenas hoy?")
-        tap("Empuje")
-        waitFor("Press de banca")
-        tap("Empezar")
-
-        waitForLabel("Serie 1 de 4")
-        assertEquals(1, count("60"))
-        tapLabel("Más peso")
-        waitFor("62,5")
-        tapLabel("Podía hacer 2 más. Anotar serie")
-
-        waitFor("Sigue la serie 2 de 4")
-        tap("Saltar")
-        waitForLabel("Serie 2 de 4")
-        waitFor("62,5")
-
-        tapLabel("Salir del entrenamiento")
-        waitFor("Empezar")
-    }
-
-    @Test
-    fun `mantener presionado repite el paso y al soltar no suma otro`() {
-        waitFor("¿Qué entrenas hoy?")
-        tap("Empuje")
-        waitFor("Press de banca")
-        tap("Empezar")
-        waitForLabel("Serie 1 de 4")
-
-        compose.mainClock.autoAdvance = false
-        compose.onNodeWithContentDescription("Más repeticiones").performTouchInput { down(center) }
-        repeat(100) { if (count("12") == 0) compose.mainClock.advanceTimeByFrame() }
-        compose.onNodeWithContentDescription("Más repeticiones").performTouchInput { up() }
-        compose.mainClock.advanceTimeBy(500)
-        assertEquals(1, count("12"))
-    }
+/** Recorre la app armando rutinas, ejercicios y gimnasios. */
+class AppFlowTest : AppTest() {
 
     @Test
     fun `una instalacion limpia se puede vaciar por completo`() {
@@ -183,26 +112,8 @@ class AppFlowTest {
         tap("Espalda"); settle()
         assertEquals(1, count("4 × 9"))
         tap("Empezar"); settle()
+        tap("Empezar con 2,5\u00A0kg"); settle()
         compose.onNodeWithContentDescription("Serie 1 de 4").assertExists()
         assertEquals(1, count("repeticiones por lado"))
-    }
-
-    private fun openRoutine(name: String) {
-        waitFor("Mis ejercicios")
-        waitFor(name)
-        tap(name)
-        waitFor("Mis ejercicios", times = 0)
-        waitFor("Press de banca")
-    }
-
-    private fun top(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().top
-
-    private fun type(name: String) = compose.onNodeWithContentDescription("Nombre").performTextInput(name)
-
-    /** Deja que terminen las lecturas de la base y las animaciones. */
-    private fun settle() = repeat(25) {
-        Thread.sleep(8)
-        ShadowLooper.idleMainLooper()
-        compose.mainClock.advanceTimeBy(50)
     }
 }

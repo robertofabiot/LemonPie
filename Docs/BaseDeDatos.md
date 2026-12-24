@@ -93,7 +93,7 @@ Los pesos que existen en cada gimnasio. No guarda cantidades: se asume que hay d
 | `routineId` | Int (FK) | |
 | `gymProfileId` | Int? (FK) | Queda vacío si se borra el gimnasio. |
 | `startedAt` | Long | Fecha en milisegundos. |
-| `finishedAt` | Long? | Vacío mientras la sesión sigue abierta. |
+| `finishedAt` | Long? | Vacío mientras la sesión sigue abierta. Se puede retomar hasta 12 horas después de `startedAt`. |
 
 ### `set_records`
 
@@ -114,5 +114,6 @@ Cada serie apunta al ejercicio y copia el objetivo de ese momento, así que edit
 ## Reglas
 
 - **El historial no se pierde.** Una rutina o un ejercicio con series registradas no se borra: se archiva. Un ejercicio borrado o archivado también sale de las rutinas.
+- **Lo que no está acá.** El tiempo de descanso y si ya se pidió permiso para avisos se guardan en las preferencias de la app (`Settings`).
 - **Datos iniciales.** `DatabaseSeed` los inserta en la misma transacción que crea las tablas.
 - **Cambios de esquema.** Todo cambio sube la versión y lleva su migración. Los esquemas exportados están en `app/schemas`. Si falta una migración, la app falla al abrir en lugar de borrar los datos.

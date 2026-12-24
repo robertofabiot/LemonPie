@@ -17,7 +17,7 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 | 1. Perfiles e inventario | Lista | Crear, borrar y activar gimnasios; pesos en kg y lb; categorías | Nada |
 | 2. Catálogo de ejercicios | Lista | Crear, editar y borrar ejercicios, con equipo y uno o dos lados | Nada |
 | 3. Constructor de rutinas | Lista | Ejercicios, series, repeticiones, orden y días | Nada |
-| 4. Motor y entrenamiento | En curso | Registro de series, contador, descanso y algoritmo probado | Conectar el algoritmo y el selector de pesos reales |
+| 4. Motor y entrenamiento | Lista | Rutina del día, peso propuesto, pesos reales, descanso con aviso y retomar | Nada |
 | 5. Historial y respaldo | Sin empezar | Las series se guardan | Historial, corrección, exportar e importar |
 
 ## Decisiones cerradas
@@ -27,7 +27,7 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 - **Catálogo libre.** El usuario crea cualquier ejercicio. Al algoritmo no le importa cuál es: solo mira el equipo (barra, mancuerna, polea, máquina, peso corporal u otra categoría) y si es bilateral o unilateral.
 - **Bilateral o unilateral es del ejercicio**, no del equipo como ahora.
 - **Unilateral:** se anota una vez por serie, con las repeticiones del lado que hizo menos. Si ese número llega al objetivo, el otro lado también llegó.
-- **Qué toca hoy:** cada rutina se asigna a uno o más días de la semana. Si se falta, ese entrenamiento se saltea. Siempre se puede elegir otra rutina a mano.
+- **Qué toca hoy:** cada rutina se asigna a uno o más días de la semana. Si se falta, ese entrenamiento se saltea. Siempre se puede elegir otra rutina a mano. Al terminar, Hoy lo dice y muestra cuál es la próxima.
 
 ### Registro de cada serie
 
@@ -49,16 +49,19 @@ El resultado es el **promedio de repeticiones** de las series hechas con el peso
 - **Cumplir siempre sube el peso.** 8 de 8 con mancuernas de 20 kg pasa a 22,5 kg. El redondeo completo está en [LemonPieAlgorithm.md](LemonPieAlgorithm.md).
 - Si ya se usa el peso más alto o más bajo del gimnasio, se mantiene.
 - Si el peso a mantener no existe en el gimnasio activo, se usa el más cercano.
-- Se parte del último registro del ejercicio en la misma rutina; si no hay, del último en cualquier rutina. Sin historial, el peso arranca vacío.
+- Se parte del último registro del ejercicio en la misma rutina; si no hay, del último en cualquier rutina. Sin historial, el peso lo elige quien entrena.
+- **La primera vez cuentan las series con el último peso**, y no con el primero: se está buscando el peso, y el bueno es el final.
+- Si el gimnasio activo no tiene pesos de un equipo, se ofrecen de 2,5 en 2,5 kg, o de 5 en 5 lb.
 
 ### Durante la sesión
 
 - **Serie fallida** (menos de la mitad del objetivo): la siguiente aparece con el peso inferior disponible y una línea que lo explica. Se puede volver al anterior.
-- **Descanso:** un tiempo general en ajustes, ±30 segundos en el momento y vibración al terminar, aun con la pantalla apagada.
+- **Descanso:** un tiempo general en ajustes (90 segundos si no se cambia), ±30 segundos en el momento y vibración al terminar, aun con la pantalla apagada. Si la app no está a la vista, además avisa qué sigue.
+- **Entrenamiento a medias:** se puede seguir hasta 12 horas después de empezado. Pasado ese tiempo empieza uno nuevo, y las series del anterior quedan en el historial.
 
 ### Ejercicios sin peso
 
-Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si no, repite el objetivo. Con lastre se carga como otro ejercicio.
+Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si no, repite el objetivo. El objetivo nuevo queda en la rutina, donde se puede cambiar. Con lastre se carga como otro ejercicio.
 
 ### Inventario y datos
 
@@ -96,7 +99,7 @@ Va primero porque las demás dependen del esquema, y cambiarlo después cuesta m
 
 ## Etapa 1. Motor Squeeze (lista)
 
-Kotlin puro, sin Android ni base de datos, en el paquete `domain`. Todavía no está conectado a las pantallas: eso es la Etapa 4.
+Kotlin puro, sin Android ni base de datos, en el paquete `domain`. Se conectó a las pantallas en la Etapa 4.
 
 - [x] La tabla de progresión de este documento.
 - [x] Serie fallida, sin perder decimales con objetivos impares.
@@ -132,14 +135,17 @@ Una rutina no repite ejercicios, y varias pueden tener el mismo día. Borrar un 
 
 **Lista cuando:** se puede armar una semana propia desde cero sin los datos de ejemplo.
 
-## Etapa 4. Entrenamiento guiado
+## Etapa 4. Entrenamiento guiado (lista)
 
-- [ ] Pantalla Hoy: la rutina del día con cada ejercicio, su peso y sus repeticiones. En días sin rutina, lo dice y deja elegir otra. Por ahora siempre pregunta cuál, aunque las rutinas ya tengan días, y no muestra pesos.
-- [ ] Peso propuesto por el motor. Hoy siempre arranca en 60 kg.
-- [ ] El selector recorre solo pesos que existen en el gimnasio activo. Hoy suma y resta 2.5.
-- [ ] Bajar el peso tras una serie fallida.
-- [ ] La sesión se crea al registrar la primera serie y se puede retomar si la app se cierra.
-- [ ] Tiempo de descanso en Ajustes, y vibración al terminar aun con la pantalla apagada. Necesita permiso de notificaciones y de alarmas exactas. El descanso ya se calcula por hora de fin, pero dura siempre 90 segundos.
+- [x] Pantalla Hoy: la rutina del día con cada ejercicio, su peso y sus repeticiones. En días sin rutina, lo dice y deja elegir otra.
+- [x] Peso propuesto por el motor. La primera vez se elige con una rueda.
+- [x] El selector recorre solo pesos que existen en el gimnasio activo.
+- [x] Bajar el peso tras una serie fallida.
+- [x] Los ejercicios sin peso piden una repetición más al cumplir el objetivo.
+- [x] La sesión se crea al registrar la primera serie y se puede retomar si la app se cierra.
+- [x] Tiempo de descanso en Ajustes, y vibración al terminar aun con la pantalla apagada. La vibración no necesita permisos; el aviso con lo que sigue, sí, y se pide en el primer descanso.
+
+**Falta comprobar en un teléfono real** la vibración con la pantalla apagada: las pruebas confirman que la alarma se programa y que vibra al sonar, pero no cómo la trata cada fabricante.
 
 **Lista cuando:** dos sesiones seguidas de la misma rutina proponen los pesos que predicen los tests del motor.
 

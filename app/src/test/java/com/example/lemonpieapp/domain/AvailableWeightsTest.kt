@@ -56,4 +56,16 @@ class AvailableWeightsTest {
     @Test
     fun `el peso corporal no tiene pesos`() =
         assertEquals(emptyList<Weight>(), availableWeights(LoadType.BODYWEIGHT, kg(20.0), kg(5.0)))
+
+    @Test
+    fun `se avanza de un peso real al siguiente y en los extremos se queda`() {
+        val weights = kg(10.0, 12.5, 20.0)
+        assertEquals(Weight(20.0, WeightUnit.KG), weights.step(weights[1], up = true))
+        assertEquals(Weight(10.0, WeightUnit.KG), weights.step(weights[1], up = false))
+        assertEquals(weights.last(), weights.step(weights.last(), up = true))
+        assertEquals(weights.first(), weights.step(weights.first(), up = false))
+        // 30 lb son 13,6 kg: no está en la lista, así que va al vecino de cada lado.
+        assertEquals(Weight(20.0, WeightUnit.KG), weights.step(Weight(30.0, WeightUnit.LB), up = true))
+        assertEquals(Weight(12.5, WeightUnit.KG), weights.step(Weight(30.0, WeightUnit.LB), up = false))
+    }
 }

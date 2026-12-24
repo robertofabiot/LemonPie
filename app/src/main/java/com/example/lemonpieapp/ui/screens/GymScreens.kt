@@ -51,6 +51,7 @@ import com.example.lemonpieapp.ui.components.ListRow
 import com.example.lemonpieapp.ui.components.Page
 import com.example.lemonpieapp.ui.components.PageFade
 import com.example.lemonpieapp.ui.components.PromptPage
+import com.example.lemonpieapp.ui.components.SmallStepper
 import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.TabTitle
 import com.example.lemonpieapp.ui.components.TextAction
@@ -60,6 +61,7 @@ import com.example.lemonpieapp.ui.components.UndoNotice
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.rememberLast
 import com.example.lemonpieapp.ui.components.sharedName
+import com.example.lemonpieapp.ui.formatClock
 import com.example.lemonpieapp.ui.formatWeight
 import com.example.lemonpieapp.ui.parseWeight
 import com.example.lemonpieapp.ui.theme.Motion
@@ -76,9 +78,14 @@ private fun equipmentKey(id: Int) = "equipo-$id"
 @Composable
 fun SettingsScreen(onOpenGym: (Int) -> Unit, onCreateGym: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val gyms by viewModel.gyms.collectAsState()
+    val rest by viewModel.restSeconds.collectAsState()
     Page(hasTabs = true) {
         TabTitle("Ajustes")
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text("Descanso", style = MaterialTheme.typography.titleLarge)
+            Box(Modifier.offset(x = 14.dp)) { SmallStepper(rest, "descanso", viewModel::changeRest, formatClock(rest.toLong())) }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 28.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             SoftText("Gimnasios")
             IconAction(LemonIcons.Plus, "Agregar gimnasio", onCreateGym, Modifier.offset(x = 11.dp))
         }

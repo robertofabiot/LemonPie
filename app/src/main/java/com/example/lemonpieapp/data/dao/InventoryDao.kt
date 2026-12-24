@@ -21,6 +21,9 @@ interface InventoryDao {
     @Query("SELECT * FROM gym_profiles WHERE isActive = 1 LIMIT 1")
     suspend fun getActiveGymProfile(): GymProfile?
 
+    @Query("SELECT * FROM gym_profiles WHERE isActive = 1 LIMIT 1")
+    fun observeActiveGymProfile(): Flow<GymProfile?>
+
     @Insert
     suspend fun insertGymProfile(profile: GymProfile): Long
 

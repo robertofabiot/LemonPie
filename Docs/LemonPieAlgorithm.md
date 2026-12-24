@@ -80,6 +80,7 @@ La progresión de la próxima sesión se determina con las series de la última.
 * `actualReps` es el **promedio de repeticiones** de las series. Así, una sola serie floja no castiga al resto.
 * `rir > 0` si **alguna** serie terminó con margen.
 * Si el peso cambió durante la sesión, solo cuentan las series hechas con el peso inicial.
+* La primera vez que se hace un ejercicio es al revés: se está buscando el peso, así que cuentan las series hechas con el último.
 * Sin historial no se propone ningún peso: lo elige el usuario.
 
 ## Regla principal

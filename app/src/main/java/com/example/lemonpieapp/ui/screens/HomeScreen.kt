@@ -36,8 +36,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
+import com.example.lemonpieapp.domain.NextRoutine
+import com.example.lemonpieapp.domain.PlannedExercise
+import com.example.lemonpieapp.domain.WeekDay
 import com.example.lemonpieapp.ui.components.LemonButton
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.ListRow
@@ -49,12 +53,14 @@ import com.example.lemonpieapp.ui.components.TabTitle
 import com.example.lemonpieapp.ui.components.Title
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.sharedName
+import com.example.lemonpieapp.ui.formatWeight
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
+import com.example.lemonpieapp.ui.viewmodels.HomeState
 import com.example.lemonpieapp.ui.viewmodels.HomeViewModel
-import com.example.lemonpieapp.ui.viewmodels.RoutinePlan
+import com.example.lemonpieapp.ui.viewmodels.TodayPlan
 
-/** Hoy: primero pregunta qué rutina toca y después la muestra, lista para empezar. */
+/** Hoy: la rutina del día, lista para empezar. Si no hay ninguna asignada, pregunta cuál. */
 @Composable
 fun HomeScreen(
     onStart: (Int) -> Unit,
@@ -63,6 +69,10 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
     AnimatedContent(
         targetState = state,
         contentKey = { it?.chosen != null },
@@ -72,7 +82,7 @@ fun HomeScreen(
         CompositionLocalProvider(LocalPageScope provides this) {
             when {
                 home == null -> Page(hasTabs = true) {}
-                home.chosen == null -> RoutinePicker(home.routines, viewModel::choose, onCreateRoutine)
+                home.chosen == null -> RoutinePicker(home, viewModel::choose, onCreateRoutine)
                 else -> ChosenRoutine(home.routines, home.chosen, viewModel::choose, onStart, onOpenRoutine)
             }
         }
@@ -82,8 +92,8 @@ fun HomeScreen(
 private fun homeKey(routine: Routine) = "hoy-${routine.id}"
 
 @Composable
-private fun RoutinePicker(routines: List<Routine>, onChoose: (Routine) -> Unit, onCreate: () -> Unit) {
-    if (routines.isEmpty()) {
+private fun RoutinePicker(home: HomeState, onChoose: (Routine) -> Unit, onCreate: () -> Unit) {
+    if (home.routines.isEmpty()) {
         Page(hasTabs = true, bottom = { LemonButton("Crear rutina", onCreate) }) {
             TabTitle("Aún no tienes rutinas")
             SoftText("Crea la primera para empezar a entrenar.", Modifier.padding(top = 8.dp))
@@ -91,23 +101,35 @@ private fun RoutinePicker(routines: List<Routine>, onChoose: (Routine) -> Unit, 
         return
     }
     Page(hasTabs = true) {
-        TabTitle("¿Qué entrenas hoy?")
+        val isFree = home.isDone || home.next != null
+        TabTitle(if (home.isDone) "Listo por hoy" else if (isFree) "Hoy no toca" else "¿Qué entrenas hoy?")
+        home.next?.let { SoftText(describeNext(it), Modifier.padding(top = 8.dp)) }
         LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(top = 16.dp, bottom = PageFade),
             verticalArrangement = Arrangement.Bottom
         ) {
-            items(routines, key = { it.id }) { routine ->
+            if (isFree) item { SoftText("Entrenar igual", Modifier.padding(bottom = 8.dp)) }
+            items(home.routines, key = { it.id }) { routine ->
                 ListRow(routine.name, Modifier.animateItem(), sharedKey = homeKey(routine)) { onChoose(routine) }
             }
         }
     }
 }
 
+private fun describeNext(next: NextRoutine): String {
+    val day = when (next.daysAhead) {
+        1 -> "Mañana"
+        WeekDay.entries.size -> "El próximo ${next.day.full}"
+        else -> "El ${next.day.full}"
+    }
+    return "$day toca ${next.routine.name}."
+}
+
 @Composable
 private fun ChosenRoutine(
     routines: List<Routine>,
-    plan: RoutinePlan,
+    plan: TodayPlan,
     onChoose: (Routine) -> Unit,
     onStart: (Int) -> Unit,
     onOpen: (Int) -> Unit
@@ -121,7 +143,7 @@ private fun ChosenRoutine(
         hasTabs = true,
         bottom = {
             if (plan.exercises.isEmpty()) LemonButton("Agregar ejercicios", { onOpen(plan.routine.id) })
-            else LemonButton("Empezar", { onStart(plan.routine.id) })
+            else LemonButton(if (plan.isStarted) "Seguir" else "Empezar", { onStart(plan.routine.id) })
         }
     ) {
         Row(
@@ -173,7 +195,7 @@ private fun ChosenRoutine(
                 SoftText("Esta rutina no tiene ejercicios.", Modifier.fillMaxWidth().padding(top = 8.dp))
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = PageFade)) {
-                    items(shown.exercises, key = { it.routineExercise.id }) { PlannedExercise(it) }
+                    items(shown.exercises, key = { it.item.routineExercise.id }) { ExerciseRow(it) }
                 }
             }
         }
@@ -181,10 +203,14 @@ private fun ChosenRoutine(
 }
 
 @Composable
-private fun PlannedExercise(item: RoutineExerciseWithExercise) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 13.dp)) {
-        Text(item.exercise.name, style = MaterialTheme.typography.titleLarge)
-        SoftText(item.goal, Modifier.padding(top = 2.dp))
+private fun ExerciseRow(planned: PlannedExercise) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(planned.item.exercise.name, style = MaterialTheme.typography.titleLarge)
+            SoftText(planned.item.goal, Modifier.padding(top = 2.dp))
+        }
+        // La primera vez no hay peso todavía: se elige al empezar.
+        planned.weight?.let { Text(formatWeight(it), style = MaterialTheme.typography.titleLarge) }
     }
 }
 
