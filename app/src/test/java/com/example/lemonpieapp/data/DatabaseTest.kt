@@ -134,4 +134,21 @@ class DatabaseTest {
 
         assertEquals(listOf(WeightUnit.KG, WeightUnit.LB), repository.getInventoryForProfile(9).first().map { it.unit })
     }
+
+    // --- Rutinas y ejercicios ---
+
+    private suspend fun planned(routineId: Int = 1) = repository.getExercisesWithDetailsForRoutine(routineId).first()
+
+    @Test
+    fun `borrar un ejercicio lo quita de las rutinas y archiva solo si tiene historial`() = runBlocking {
+        val sessionId = repository.createWorkoutSession(routineId = 1)
+        registerSet(sessionId, exerciseId = 1)
+
+        repository.removeExercise(1)
+        repository.removeExercise(2)
+
+        assertEquals(listOf(3), repository.exercises.first().map { it.id })
+        assertEquals(listOf(3), planned().map { it.exercise.id })
+        assertEquals(1, db.workoutDao().getSetsForExerciseInSession(sessionId, exerciseId = 1).size)
+    }
 }

@@ -4,6 +4,7 @@ import com.example.lemonpieapp.data.dao.InventoryDao
 import com.example.lemonpieapp.data.dao.RoutineDao
 import com.example.lemonpieapp.data.dao.WorkoutDao
 import com.example.lemonpieapp.data.entities.EquipmentType
+import com.example.lemonpieapp.data.entities.Exercise
 import com.example.lemonpieapp.data.entities.GymProfile
 import com.example.lemonpieapp.data.entities.Inventory
 import com.example.lemonpieapp.data.entities.LoadType
@@ -32,6 +33,28 @@ class LemonPieRepository @Inject constructor(
 
     fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>> =
         routineDao.getExercisesWithDetailsForRoutine(routineId)
+
+    // --- Ejercicios ---
+    val exercises: Flow<List<Exercise>> = routineDao.getActiveExercises()
+
+    /** Crea el ejercicio y devuelve su id. */
+    suspend fun createExercise(name: String, equipmentTypeId: Int, isUnilateral: Boolean): Int =
+        routineDao.insertExercise(Exercise(name = name, equipmentTypeId = equipmentTypeId, isUnilateral = isUnilateral)).toInt()
+
+    suspend fun renameExercise(exerciseId: Int, name: String) {
+        routineDao.renameExercise(exerciseId, name)
+    }
+
+    suspend fun setExerciseEquipment(exerciseId: Int, equipmentTypeId: Int) {
+        routineDao.setExerciseEquipment(exerciseId, equipmentTypeId)
+    }
+
+    suspend fun setExerciseUnilateral(exerciseId: Int, isUnilateral: Boolean) {
+        routineDao.setExerciseUnilateral(exerciseId, isUnilateral)
+    }
+
+    /** Lo quita de las rutinas y lo borra, o lo archiva si ya tiene series. */
+    suspend fun removeExercise(exerciseId: Int) = routineDao.removeExercise(exerciseId)
 
     // --- Entrenamiento ---
     suspend fun createWorkoutSession(routineId: Int): Int {

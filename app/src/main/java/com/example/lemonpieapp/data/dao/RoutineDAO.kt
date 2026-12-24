@@ -39,6 +39,39 @@ interface RoutineDao {
     @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId ORDER BY orderIndex ASC")
     fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>>
 
+    // --- Ejercicios ---
+    @Query("SELECT * FROM exercises WHERE isArchived = 0")
+    fun getActiveExercises(): Flow<List<Exercise>>
+
+    @Query("UPDATE exercises SET name = :name WHERE id = :exerciseId")
+    suspend fun renameExercise(exerciseId: Int, name: String): Int
+
+    @Query("UPDATE exercises SET equipmentTypeId = :equipmentTypeId WHERE id = :exerciseId")
+    suspend fun setExerciseEquipment(exerciseId: Int, equipmentTypeId: Int): Int
+
+    @Query("UPDATE exercises SET isUnilateral = :isUnilateral WHERE id = :exerciseId")
+    suspend fun setExerciseUnilateral(exerciseId: Int, isUnilateral: Boolean): Int
+
+    @Query("DELETE FROM routine_exercises WHERE exerciseId = :exerciseId")
+    suspend fun removeExerciseFromRoutines(exerciseId: Int): Int
+
+    @Query("SELECT COUNT(*) FROM set_records WHERE exerciseId = :exerciseId")
+    suspend fun countSets(exerciseId: Int): Int
+
+    @Query("UPDATE exercises SET isArchived = 1 WHERE id = :exerciseId")
+    suspend fun archiveExercise(exerciseId: Int): Int
+
+    @Query("DELETE FROM exercises WHERE id = :exerciseId")
+    suspend fun deleteExerciseRow(exerciseId: Int): Int
+
+    /** Lo quita de las rutinas y lo borra, o lo archiva si tiene series registradas. */
+    @Transaction
+    suspend fun removeExercise(exerciseId: Int) {
+        removeExerciseFromRoutines(exerciseId)
+        if (countSets(exerciseId) > 0) archiveExercise(exerciseId) else deleteExerciseRow(exerciseId)
+    }
+
+    // --- Borrar rutinas ---
     @Query("DELETE FROM workout_sessions WHERE routineId = :routineId AND id NOT IN (SELECT sessionId FROM set_records)")
     suspend fun deleteEmptySessions(routineId: Int): Int
 
