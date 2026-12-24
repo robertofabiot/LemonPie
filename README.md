@@ -81,4 +81,4 @@ El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Para correr las pru
 | [Base de datos](Docs/BaseDeDatos.md) | Tablas, relaciones y migraciones. |
 | [Fases](Docs/FasesFuturas.md) | La visión original del proyecto. |
 
-<sub>Hecho con Kotlin, Jetpack Compose, Room y Hilt. Letra: <a href="https://github.com/usted/Albert-Sans">Albert Sans</a>, con licencia OFL.</sub>
+<sub>LemonPie tiene licencia <a href="LICENSE">MIT</a>. Hecho con Kotlin, Jetpack Compose, Room y Hilt. Letra: <a href="https://github.com/usted/Albert-Sans">Albert Sans</a>, con licencia <a href="app/src/main/assets/licenses/AlbertSans-OFL.txt">OFL</a>.</sub>
