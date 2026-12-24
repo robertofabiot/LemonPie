@@ -9,6 +9,9 @@ import kotlin.math.roundToInt
 /** Tope de las combinaciones de barra y discos, porque no se registra cuántos discos hay. */
 private const val MAX_LOAD_KG = 500.0
 
+/** Dos pesos a menos de esta distancia son el mismo: solo los separan los decimales. */
+private const val SAME_KG = 1e-6
+
 /** Las combinaciones se suman en milésimas, para no arrastrar errores de decimales. */
 private const val SCALE = 1000
 
@@ -28,6 +31,10 @@ fun availableWeights(loadType: LoadType, own: List<Weight>, plates: List<Weight>
 fun genericWeights(units: UnitSystem): List<Weight> =
     if (units == UnitSystem.LB) (1..120).map { Weight(it * 5.0, WeightUnit.LB) }
     else (1..120).map { Weight(it * 2.5, WeightUnit.KG) }
+
+/** El peso que sigue a [current] hacia arriba o hacia abajo, aunque [current] no esté en la lista. */
+fun List<Weight>.step(current: Weight, up: Boolean): Weight =
+    (if (up) firstOrNull { it.kg > current.kg + SAME_KG } else lastOrNull { it.kg < current.kg - SAME_KG }) ?: current
 
 private fun barLoads(bars: List<Weight>, plates: List<Weight>): List<Weight> {
     // Una prensa o similar puede no tener barra: el peso es solo el de los discos.
