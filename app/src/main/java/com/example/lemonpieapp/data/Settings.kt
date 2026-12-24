@@ -11,6 +11,10 @@ import javax.inject.Singleton
 @Singleton
 class Settings @Inject constructor(@ApplicationContext context: Context) {
     private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** Lo que solo vale en este teléfono: Android no lo incluye en su copia automática. */
+    private val device = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+
     private val _restSeconds = MutableStateFlow(preferences.getInt(REST, DEFAULT_REST))
 
     /** Cuánto se descansa entre series. */
@@ -25,8 +29,8 @@ class Settings @Inject constructor(@ApplicationContext context: Context) {
 
     /** Si todavía no se pidió permiso para mostrar avisos. Al consultarlo queda pedido. */
     fun askOnceForNotices(): Boolean {
-        val isFirst = !preferences.getBoolean(ASKED_NOTICES, false)
-        if (isFirst) preferences.edit().putBoolean(ASKED_NOTICES, true).apply()
+        val isFirst = !device.getBoolean(ASKED_NOTICES, false)
+        if (isFirst) device.edit().putBoolean(ASKED_NOTICES, true).apply()
         return isFirst
     }
 
