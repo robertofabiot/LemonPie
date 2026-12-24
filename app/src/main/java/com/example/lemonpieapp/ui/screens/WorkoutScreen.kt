@@ -1,0 +1,224 @@
+package com.example.lemonpieapp.ui.screens
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.lemonpieapp.ui.components.LemonIcons
+import com.example.lemonpieapp.ui.components.Page
+import com.example.lemonpieapp.ui.components.RollingNumber
+import com.example.lemonpieapp.ui.components.SoftText
+import com.example.lemonpieapp.ui.components.StepAction
+import com.example.lemonpieapp.ui.components.Title
+import com.example.lemonpieapp.ui.components.pressable
+import com.example.lemonpieapp.ui.components.rememberLast
+import com.example.lemonpieapp.ui.formatWeight
+import com.example.lemonpieapp.ui.theme.Ink
+import com.example.lemonpieapp.ui.theme.Lemon
+import com.example.lemonpieapp.ui.theme.Motion
+import com.example.lemonpieapp.ui.theme.SoftInk
+import com.example.lemonpieapp.ui.viewmodels.WorkoutState
+import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
+import kotlinx.coroutines.delay
+
+/**
+ * El entrenamiento. La serie, el descanso y el final son capas de una misma pantalla: el círculo
+ * que se toca al anotar crece hasta ser el fondo de la capa siguiente.
+ */
+@Composable
+fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsState()
+    val rest by viewModel.rest.collectAsState()
+    val training = rememberLast(state as? WorkoutState.Training)
+    val isFinished = state is WorkoutState.Finished
+    // La serie siguiente se pone debajo recién cuando el descanso ya la tapa.
+    var shown by remember { mutableStateOf(training) }
+    LaunchedEffect(training, rest == null) {
+        if (rest != null) delay(Motion.REVEAL.toLong())
+        shown = training
+    }
+    var tapped by remember { mutableStateOf(Offset.Unspecified) }
+
+    Box(Modifier.fillMaxSize()) {
+        // Mientras otra capa la tapa, un lector de pantalla tampoco debe encontrarla.
+        val covered = if (rest != null || isFinished) Modifier.clearAndSetSemantics {} else Modifier
+        TrainingLayer(
+            shown, onExit, viewModel::changeWeight, viewModel::changeReps,
+            onSave = { rir, center -> tapped = center; viewModel.saveSet(rir) },
+            modifier = covered
+        )
+        RestLayer(
+            rest, training, tapped,
+            onExit = onExit,
+            onCorrect = viewModel::correctLastSet,
+            onChange = viewModel::changeRest,
+            onEnd = viewModel::endRest
+        )
+        FinishLayer(isFinished, tapped, onExit)
+    }
+}
+
+@Composable
+private fun TrainingLayer(
+    set: WorkoutState.Training?,
+    onExit: () -> Unit,
+    onWeight: (Int) -> Unit,
+    onReps: (Int) -> Unit,
+    onSave: (Int, Offset) -> Unit,
+    modifier: Modifier
+) {
+    Page(
+        modifier,
+        navigation = LemonIcons.Close,
+        navigationLabel = "Salir del entrenamiento",
+        onNavigation = onExit,
+        action = { if (set != null) SetCounter(set.setNumber, set.totalSets) }
+    ) {
+        if (set == null) return@Page
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // En teléfonos bajos se achican los números antes de tener que deslizar.
+            val numberHeight = ((maxHeight - 400.dp) / 2.4f).coerceIn(68.dp, 120.dp)
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    ExerciseTitle(set.exerciseId, set.exerciseName)
+                    Spacer(Modifier.heightIn(min = numberHeight * 0.3f))
+                    BigNumber(formatWeight(set.weight), set.weight, "kg", "peso", numberHeight, onWeight)
+                    Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
+                    BigNumber("${set.reps}", set.reps.toDouble(), "repeticiones", "repeticiones", numberHeight, onReps)
+                }
+                ReserveChoice(Modifier.padding(top = 20.dp), onSave)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetCounter(number: Int, total: Int) {
+    val style = MaterialTheme.typography.bodyLarge.copy(color = SoftInk)
+    Row(Modifier.clearAndSetSemantics { contentDescription = "Serie $number de $total" }) {
+        Text("Serie ", style = style)
+        RollingNumber("$number", number.toDouble(), style)
+        Text(" de $total", style = style)
+    }
+}
+
+@Composable
+private fun ExerciseTitle(id: Int, name: String) {
+    AnimatedContent(
+        id to name,
+        Modifier.fillMaxWidth().padding(top = 14.dp),
+        transitionSpec = {
+            (slideInHorizontally(Motion.page()) { it / 4 } + fadeIn(Motion.page())) togetherWith
+                (slideOutHorizontally(Motion.page()) { -it / 4 } + fadeOut(Motion.quick()))
+        },
+        contentKey = { it.first },
+        label = "ejercicio"
+    ) { (_, shown) -> Title(shown) }
+}
+
+/** Un número enorme con su unidad y los botones para cambiarlo debajo. */
+@Composable
+private fun BigNumber(text: String, value: Double, unit: String, name: String, height: Dp, onStep: (Int) -> Unit) {
+    Column {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            RollingNumber(text, value, numberStyle(text, height, maxWidth), Modifier.offset(x = (-4).dp))
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(unit, color = SoftInk, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
+            Row(Modifier.offset(x = 9.dp), Arrangement.spacedBy(20.dp)) {
+                StepAction(LemonIcons.Minus, "Menos $name", { onStep(-1) })
+                StepAction(LemonIcons.Plus, "Más $name", { onStep(1) })
+            }
+        }
+    }
+}
+
+/** El tamaño que entra en el ancho disponible. No crece con la letra del sistema: ya es enorme. */
+@Composable
+fun numberStyle(text: String, height: Dp, maxWidth: Dp): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = MaterialTheme.typography.displayLarge
+    return remember(text.length, height, maxWidth, density) {
+        with(density) {
+            val style = base.copy(fontSize = height.toSp())
+            val widest = measurer.measure(text.map { if (it.isDigit()) '0' else it }.joinToString(""), style).size.width
+            val scale = (maxWidth.toPx() * 0.96f / widest).coerceAtMost(1f)
+            style.copy(fontSize = height.toSp() * scale)
+        }
+    }
+}
+
+/** Tocar una opción anota la serie: es el único paso para guardarla. */
+@Composable
+private fun ReserveChoice(modifier: Modifier, onSave: (Int, Offset) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Column(modifier) {
+        SoftText("¿Cuántas más podías hacer?")
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(18.dp)) {
+            listOf("0", "1", "2", "3+").forEachIndexed { rir, text ->
+                var center by remember { mutableStateOf(Offset.Unspecified) }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .aspectRatio(1f)
+                        .onGloballyPositioned { center = it.boundsInRoot().center }
+                        .pressable(pressedScale = 0.88f) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSave(rir, center)
+                        }
+                        .semantics { contentDescription = "Podía hacer $text más. Anotar serie" }
+                        .background(Lemon, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) { Text(text, Modifier.clearAndSetSemantics {}, color = Ink, style = MaterialTheme.typography.titleLarge) }
+            }
+        }
+    }
+}

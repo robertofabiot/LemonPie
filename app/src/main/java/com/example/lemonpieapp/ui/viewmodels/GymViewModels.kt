@@ -1,0 +1,109 @@
+package com.example.lemonpieapp.ui.viewmodels
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.lemonpieapp.data.entities.EquipmentType
+import com.example.lemonpieapp.data.entities.GymProfile
+import com.example.lemonpieapp.data.entities.Inventory
+import com.example.lemonpieapp.data.entities.LoadType
+import com.example.lemonpieapp.data.entities.UnitSystem
+import com.example.lemonpieapp.data.entities.WeightUnit
+import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.domain.Weight
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(private val repository: LemonPieRepository) : ViewModel() {
+
+    /** Null mientras se lee la base. */
+    val gyms: StateFlow<List<GymProfile>?> = repository.getAllGymProfiles().asState(viewModelScope, null)
+
+    fun create(name: String, units: UnitSystem, onDone: () -> Unit) {
+        viewModelScope.launch {
+            repository.createGymProfile(name.trim(), units)
+            onDone()
+        }
+    }
+}
+
+/** Un equipo y los pesos que hay de él en el gimnasio, de menor a mayor. */
+data class Equipment(val type: EquipmentType, val weights: List<Inventory>)
+
+data class GymState(val gym: GymProfile, val equipment: List<Equipment>)
+
+/** Un gimnasio con su inventario. Lo comparten su pantalla, la de los pesos y las de agregar. */
+@HiltViewModel
+class GymViewModel @Inject constructor(
+    private val repository: LemonPieRepository,
+    savedState: SavedStateHandle
+) : ViewModel() {
+
+    private val gymId: Int = checkNotNull(savedState["gymId"])
+
+    /** Null mientras se lee la base y después de borrarlo. Los equipos sin peso no aparecen. */
+    val state: StateFlow<GymState?> = combine(
+        repository.getAllGymProfiles(),
+        repository.getInventoryForProfile(gymId),
+        repository.equipmentTypes
+    ) { gyms, inventory, types ->
+        val weights = inventory.sortedBy { Weight(it.weightValue, it.unit).kg }.groupBy { it.equipmentTypeId }
+        gyms.find { it.id == gymId }?.let { gym ->
+            GymState(gym, types.filter { it.loadType != LoadType.BODYWEIGHT }.map { Equipment(it, weights[it.id].orEmpty()) })
+        }
+    }.asState(viewModelScope, null)
+
+    private val editedName = MutableStateFlow<String?>(null)
+
+    init {
+        // Guarda los cambios de a uno y en orden, aunque se escriba rápido.
+        viewModelScope.launch { editedName.filterNotNull().collect { repository.renameGymProfile(gymId, it) } }
+    }
+
+    fun rename(name: String) {
+        if (name.isNotBlank()) editedName.value = name.trim()
+    }
+
+    fun setUnits(units: UnitSystem) {
+        viewModelScope.launch { repository.setUnitSystem(gymId, units) }
+    }
+
+    fun use() {
+        viewModelScope.launch { repository.setActiveProfile(gymId) }
+    }
+
+    fun delete(onDone: () -> Unit) {
+        val gym = state.value?.gym ?: return
+        viewModelScope.launch {
+            repository.deleteGymProfile(gym)
+            onDone()
+        }
+    }
+
+    fun addWeight(equipmentTypeId: Int, value: Double, unit: WeightUnit, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.addInventory(
+                Inventory(gymProfileId = gymId, equipmentTypeId = equipmentTypeId, weightValue = value, unit = unit)
+            )
+            onDone()
+        }
+    }
+
+    fun removeWeight(weight: Inventory) {
+        viewModelScope.launch { repository.deleteInventory(weight) }
+    }
+
+    fun addEquipment(name: String, usesPlates: Boolean, onDone: () -> Unit) {
+        val loadType = if (usesPlates) LoadType.PLATE_LOADED else LoadType.DIRECT
+        viewModelScope.launch {
+            repository.addEquipmentType(name.trim(), loadType)
+            onDone()
+        }
+    }
+}

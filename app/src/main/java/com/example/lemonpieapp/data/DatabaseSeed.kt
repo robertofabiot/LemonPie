@@ -31,13 +31,13 @@ object DatabaseSeed : RoomDatabase.Callback() {
         inventory(db, POLEA, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 50.0)
         inventory(db, MAQUINA, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0)
 
-        routine(db, 1, "Día de Empuje (Push)")
-        routine(db, 2, "Día de Tirón (Pull)")
-        routine(db, 3, "Día de Pierna (Legs)")
+        routine(db, 1, "Empuje")
+        routine(db, 2, "Tirón")
+        routine(db, 3, "Pierna")
 
-        exercise(db, 1, "Press de Banca", BARRA)
-        exercise(db, 2, "Press Militar", BARRA)
-        exercise(db, 3, "Extensiones Tríceps", POLEA)
+        exercise(db, 1, "Press de banca", BARRA)
+        exercise(db, 2, "Press militar", BARRA)
+        exercise(db, 3, "Extensión de tríceps", POLEA)
 
         routineExercise(db, exerciseId = 1, sets = 4, reps = 10, order = 1)
         routineExercise(db, exerciseId = 2, sets = 3, reps = 12, order = 2)

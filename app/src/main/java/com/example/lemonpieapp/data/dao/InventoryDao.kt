@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.example.lemonpieapp.data.entities.GymProfile
 import com.example.lemonpieapp.data.entities.Inventory
+import com.example.lemonpieapp.data.entities.UnitSystem
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -28,6 +29,12 @@ interface InventoryDao {
 
     @Query("UPDATE gym_profiles SET isActive = (id = :profileId)")
     suspend fun setActiveProfile(profileId: Int): Int
+
+    @Query("UPDATE gym_profiles SET name = :name WHERE id = :profileId")
+    suspend fun renameProfile(profileId: Int, name: String): Int
+
+    @Query("UPDATE gym_profiles SET unitSystem = :unitSystem WHERE id = :profileId")
+    suspend fun setUnitSystem(profileId: Int, unitSystem: UnitSystem): Int
 
     @Query("SELECT id FROM gym_profiles ORDER BY id LIMIT 1")
     suspend fun getFirstProfileId(): Int?

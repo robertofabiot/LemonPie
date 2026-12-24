@@ -2,8 +2,9 @@ package com.example.lemonpieapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val MidnightViolet = Color(0xFF22031f) // Fondo principal
-val LemonLime = Color(0xFFe0e317)    // Acento principal (Botones / Acciones)
-val SlateGrey = Color(0xFF69747c)    // Tarjetas / Elementos secundarios
-val SoftFawn = Color(0xFFe6c383)     // Advertencias / Detalles suaves
-val Brandy = Color(0xFF7d3618)       // Indicador de fallo o alerta
+val Cream = Color(0xFFFFFCF3)
+val Ink = Color(0xFF2E2118)
+val SoftInk = Color(0xFF74675A)
+
+/** Solo para lo que se toca o está elegido. Nunca en textos: sobre crema no se lee. */
+val Lemon = Color(0xFFFFD84D)

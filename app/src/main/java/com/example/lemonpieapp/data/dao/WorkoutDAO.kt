@@ -3,6 +3,7 @@ package com.example.lemonpieapp.data.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WorkoutSession
 
@@ -17,6 +18,9 @@ interface WorkoutDao {
 
     @Insert
     suspend fun insertSetRecord(setRecord: SetRecord): Long
+
+    @Update
+    suspend fun updateSetRecord(setRecord: SetRecord): Int
 
     @Query("SELECT * FROM set_records WHERE sessionId = :sessionId AND exerciseId = :exerciseId ORDER BY setNumber")
     suspend fun getSetsForExerciseInSession(sessionId: Int, exerciseId: Int): List<SetRecord>

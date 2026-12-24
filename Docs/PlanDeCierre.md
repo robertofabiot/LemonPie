@@ -14,9 +14,9 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 
 | Fase | Estado | Hecho | Falta |
 |---|---|---|---|
-| 1. Perfiles e inventario | Lista | Crear, borrar y activar gimnasios; pesos en kg y lb; categorías | Solo el diseño nuevo |
+| 1. Perfiles e inventario | Lista | Crear, borrar y activar gimnasios; pesos en kg y lb; categorías | Nada |
 | 2. Catálogo de ejercicios | Sin empezar | Solo la tabla y 3 ejercicios de ejemplo | Toda la interfaz |
-| 3. Constructor de rutinas | Mínima | Crear y borrar rutinas por nombre | Ejercicios, series, repeticiones, orden y días |
+| 3. Constructor de rutinas | Mínima | Crear, ver y borrar rutinas | Ejercicios, series, repeticiones, orden y días |
 | 4. Motor y entrenamiento | En curso | Registro de series, contador, descanso y algoritmo probado | Conectar el algoritmo y el selector de pesos reales |
 | 5. Historial y respaldo | Sin empezar | Las series se guardan | Historial, corrección, exportar e importar |
 
@@ -68,7 +68,14 @@ Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si
 
 ### Diseño
 
-Dirección **"Pastel de limón"**, a partir del [logo](logo.png): clara y cálida, crema, merengue y amarillo, con formas redondeadas. Reemplaza al tema violeta oscuro. Un solo tema en la 1.0. El amarillo va en fondos y botones, no en textos, porque sobre crema no se lee.
+**Hiperminimalista**, con los colores del [logo](logo.png). Los [dibujos aprobados](https://claude.ai/artifact/MGkUNF3pqZtD7aXT8D7WCJ) son la referencia para las pantallas que faltan.
+
+- **Una sola cosa importante por pantalla.** Sin tarjetas, contornos, líneas, sombras ni íconos decorativos.
+- **Cuatro colores:** crema de fondo, tinta y tinta suave para el texto, y amarillo solo en lo que se toca o está elegido. El amarillo nunca va en textos, porque sobre crema no se lee.
+- **Una letra, Albert Sans, en cuatro tamaños:** 120 para números, 34 para títulos, 21 para elementos y 17 para el resto.
+- **Un solo tema**, claro.
+- **Sin botones de guardar:** cada cambio se guarda al hacerlo.
+- **El movimiento explica qué pasó.** El círculo que se toca al anotar una serie crece hasta ser el descanso, y su nivel baja con el tiempo. Un nombre tocado en una lista viaja hasta ser el título. Los números ruedan hacia el lado del cambio. Si el teléfono tiene las animaciones reducidas, la app las respeta.
 
 ## Etapa 0. Base estable (lista)
 
@@ -101,32 +108,35 @@ Kotlin puro, sin Android ni base de datos, en el paquete `domain`. Todavía no e
 
 **Lista cuando:** todos los ejemplos pasan como tests.
 
-## Etapa 2. Diseño
+## Etapa 2. Diseño (lista)
 
-- [ ] Dibujar las pantallas antes de programarlas: Hoy, Entrenamiento, Descanso, Fin, Rutina, Ejercicio, Gimnasio, Historial y Ajustes.
-- [ ] Aprobación del diseño.
-- [ ] Pasarlo a Compose: colores, tipografía, formas, componentes compartidos.
+- [x] Dibujar las pantallas antes de programarlas: Hoy, Entrenamiento, Descanso, Fin, Rutina, Ejercicio, Gimnasio, Historial y Ajustes.
+- [x] Aprobación del diseño.
+- [x] Pasarlo a Compose: colores, letra, componentes compartidos y todas las pantallas de lo que la app ya hace.
+- [x] Animaciones.
+
+Las pantallas de funciones que todavía no existen llegan con su etapa: ejercicios y edición de rutinas en la 3, primer peso y serie fallida en la 4, historial en la 5.
 
 **Lista cuando:** el diseño está aprobado y el tema nuevo está en la app.
 
 ## Etapa 3. Ejercicios y rutinas
 
-- [ ] Separar `LemonPieScreens.kt` en un archivo por pantalla.
+- [x] Separar `LemonPieScreens.kt` (hecho en la Etapa 2).
 - [ ] Crear, editar y archivar ejercicios, con equipo obligatorio y bilateral o unilateral.
 - [ ] Constructor: agregar ejercicios, series y repeticiones, reordenar, quitar y asignar días.
-- [ ] Confirmación antes de borrar.
-- [ ] Una rutina vacía no se puede iniciar. Hoy muestra directamente la pantalla de victoria y guarda una sesión vacía.
+- [x] Confirmación antes de borrar rutinas y gimnasios (hecho en la Etapa 2).
+- [x] Una rutina vacía no se puede iniciar (hecho en la Etapa 2).
 
 **Lista cuando:** se puede armar una semana propia desde cero sin los datos de ejemplo.
 
 ## Etapa 4. Entrenamiento guiado
 
-- [ ] Pantalla Hoy: la rutina del día con cada ejercicio, su peso y sus repeticiones. En días sin rutina, lo dice y deja elegir otra.
+- [ ] Pantalla Hoy: la rutina del día con cada ejercicio, su peso y sus repeticiones. En días sin rutina, lo dice y deja elegir otra. Por ahora siempre pregunta cuál y no muestra pesos.
 - [ ] Peso propuesto por el motor. Hoy siempre arranca en 60 kg.
 - [ ] El selector recorre solo pesos que existen en el gimnasio activo. Hoy suma y resta 2.5.
 - [ ] Bajar el peso tras una serie fallida.
 - [ ] La sesión se crea al registrar la primera serie y se puede retomar si la app se cierra.
-- [ ] Descanso calculado por hora de fin, con vibración. Necesita permiso de notificaciones y de alarmas exactas. Hoy depende de que la pantalla siga abierta.
+- [ ] Tiempo de descanso en Ajustes, y vibración al terminar aun con la pantalla apagada. Necesita permiso de notificaciones y de alarmas exactas. El descanso ya se calcula por hora de fin, pero dura siempre 90 segundos.
 
 **Lista cuando:** dos sesiones seguidas de la misma rutina proponen los pesos que predicen los tests del motor.
 

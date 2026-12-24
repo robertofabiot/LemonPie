@@ -21,7 +21,7 @@ class LemonPieRepository @Inject constructor(
     private val inventoryDao: InventoryDao
 ) {
     // --- Rutinas ---
-    suspend fun getRoutines(): List<Routine> = routineDao.getActiveRoutines()
+    val routines: Flow<List<Routine>> = routineDao.getActiveRoutines()
 
     suspend fun createNewRoutine(name: String) {
         routineDao.insertRoutine(Routine(name = name))
@@ -30,7 +30,7 @@ class LemonPieRepository @Inject constructor(
     /** Borra la rutina, o la archiva si ya tiene entrenamientos. */
     suspend fun removeRoutine(routine: Routine) = routineDao.removeRoutine(routine.id)
 
-    suspend fun getExercisesWithDetailsForRoutine(routineId: Int): List<RoutineExerciseWithExercise> =
+    fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>> =
         routineDao.getExercisesWithDetailsForRoutine(routineId)
 
     // --- Entrenamiento ---
@@ -47,8 +47,12 @@ class LemonPieRepository @Inject constructor(
         workoutDao.finishSession(sessionId, System.currentTimeMillis())
     }
 
-    suspend fun insertSetRecord(setRecord: SetRecord) {
-        workoutDao.insertSetRecord(setRecord)
+    /** Guarda la serie y la devuelve con su id, para poder corregirla después. */
+    suspend fun insertSetRecord(setRecord: SetRecord): SetRecord =
+        setRecord.copy(id = workoutDao.insertSetRecord(setRecord).toInt())
+
+    suspend fun updateSetRecord(setRecord: SetRecord) {
+        workoutDao.updateSetRecord(setRecord)
     }
 
     // --- Gimnasios e inventario ---
@@ -59,6 +63,14 @@ class LemonPieRepository @Inject constructor(
 
     suspend fun setActiveProfile(profileId: Int) {
         inventoryDao.setActiveProfile(profileId)
+    }
+
+    suspend fun renameGymProfile(profileId: Int, name: String) {
+        inventoryDao.renameProfile(profileId, name)
+    }
+
+    suspend fun setUnitSystem(profileId: Int, unitSystem: UnitSystem) {
+        inventoryDao.setUnitSystem(profileId, unitSystem)
     }
 
     suspend fun deleteGymProfile(profile: GymProfile) = inventoryDao.deleteProfile(profile)

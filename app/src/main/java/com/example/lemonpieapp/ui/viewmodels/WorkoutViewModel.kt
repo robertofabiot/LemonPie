@@ -1,5 +1,6 @@
 package com.example.lemonpieapp.ui.viewmodels
 
+import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,78 +11,146 @@ import com.example.lemonpieapp.data.repository.LemonPieRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+sealed interface WorkoutState {
+    data object Loading : WorkoutState
+
+    /** La serie que se está por anotar, con los valores que muestra la pantalla. */
+    data class Training(
+        val exerciseId: Int,
+        val exerciseName: String,
+        val setNumber: Int,
+        val totalSets: Int,
+        val weight: Double,
+        val reps: Int
+    ) : WorkoutState
+
+    data object Finished : WorkoutState
+}
+
+/**
+ * Un descanso en curso. Guarda la hora en que termina, y no los segundos que faltan, para que
+ * siga siendo exacto si la app pasa a segundo plano. Las horas son de [SystemClock.elapsedRealtime].
+ */
+data class Rest(val endsAt: Long, val totalMillis: Long)
 
 @HiltViewModel
 class WorkoutViewModel @Inject constructor(
     private val repository: LemonPieRepository,
-    savedStateHandle: SavedStateHandle
+    savedState: SavedStateHandle
 ) : ViewModel() {
 
-    private val routineId: Int = checkNotNull(savedStateHandle["routineId"])
+    private val routineId: Int = checkNotNull(savedState["routineId"])
+    private var sessionId = 0
 
-    var currentSessionId: Int = -1
-        private set
+    /** Todas las series de la rutina, una detrás de otra. */
+    private var plan: List<PlannedSet> = emptyList()
+    private var position = 0
+    private var lastSaved: SetRecord? = null
+    private var isCorrecting = false
+    private var isSaving = false
 
-    // --- ESTADOS PARA LA INTERFAZ ---
-    private var workoutExercises: List<RoutineExerciseWithExercise> = emptyList()
-    private var currentExerciseIndex = 0
+    private val _state = MutableStateFlow<WorkoutState>(WorkoutState.Loading)
+    val state: StateFlow<WorkoutState> = _state
 
-    private val _currentExercise = MutableStateFlow<RoutineExerciseWithExercise?>(null)
-    val currentExercise: StateFlow<RoutineExerciseWithExercise?> = _currentExercise
-
-    private val _currentSetNumber = MutableStateFlow(1)
-    val currentSetNumber: StateFlow<Int> = _currentSetNumber
+    private val _rest = MutableStateFlow<Rest?>(null)
+    val rest: StateFlow<Rest?> = _rest
 
     init {
         viewModelScope.launch {
-            currentSessionId = repository.createWorkoutSession(routineId)
-
-            // Usamos la nueva función que trae los nombres
-            workoutExercises = repository.getExercisesWithDetailsForRoutine(routineId)
-
-            if (workoutExercises.isNotEmpty()) {
-                _currentExercise.value = workoutExercises[currentExerciseIndex]
+            plan = repository.getExercisesWithDetailsForRoutine(routineId).first().flatMap { exercise ->
+                (1..exercise.routineExercise.targetSets).map { PlannedSet(exercise, it) }
             }
+            sessionId = repository.createWorkoutSession(routineId)
+            showCurrentSet(INITIAL_WEIGHT)
         }
     }
 
-    // Ya no recibimos routineExerciseId ni setNumber desde la UI, el ViewModel los gestiona
-    fun saveSetRecord(weight: Double, reps: Int, rir: Int) {
-        val exerciseToSave = _currentExercise.value ?: return
-        if (currentSessionId == -1) return
+    fun changeWeight(steps: Int) = edit { copy(weight = (weight + steps * WEIGHT_STEP).coerceAtLeast(0.0)) }
+
+    fun changeReps(steps: Int) = edit { copy(reps = (reps + steps).coerceAtLeast(0)) }
+
+    /** Anota la serie que se ve y empieza el descanso. Ignora un segundo toque mientras guarda. */
+    fun saveSet(rir: Int) {
+        val shown = _state.value as? WorkoutState.Training ?: return
+        if (isSaving || _rest.value != null) return
+        isSaving = true
 
         viewModelScope.launch {
-            val setNum = _currentSetNumber.value
-
-            val newSet = SetRecord(
-                sessionId = currentSessionId,
-                exerciseId = exerciseToSave.exercise.id,
-                setNumber = setNum,
-                targetReps = exerciseToSave.routineExercise.targetReps,
-                weightUsed = weight,
-                unit = WeightUnit.KG, // La pantalla todavía registra solo en kg
-                repsCompleted = reps,
-                rir = rir
-            )
-            repository.insertSetRecord(newSet)
-
-            // Revisamos cuántas series tiene configurado este ejercicio en particular
-            if (setNum < exerciseToSave.routineExercise.targetSets) {
-                // Siguiente serie del mismo ejercicio
-                _currentSetNumber.value = setNum + 1
+            val corrected = lastSaved?.takeIf { isCorrecting }
+            if (corrected != null) {
+                lastSaved = corrected.copy(weightUsed = shown.weight, repsCompleted = shown.reps, rir = rir)
+                    .also { repository.updateSetRecord(it) }
+                isCorrecting = false
             } else {
-                // Se completaron las series definidas, pasamos al siguiente ejercicio
-                currentExerciseIndex++
-                if (currentExerciseIndex < workoutExercises.size) {
-                    _currentExercise.value = workoutExercises[currentExerciseIndex]
-                    _currentSetNumber.value = 1 // Reiniciamos el contador a la serie 1
-                } else {
-                    repository.finishWorkoutSession(currentSessionId)
-                    _currentExercise.value = null
-                }
+                lastSaved = repository.insertSetRecord(
+                    SetRecord(
+                        sessionId = sessionId,
+                        exerciseId = shown.exerciseId,
+                        setNumber = shown.setNumber,
+                        targetReps = plan[position].exercise.routineExercise.targetReps,
+                        weightUsed = shown.weight,
+                        unit = WeightUnit.KG, // La pantalla todavía registra solo en kg
+                        repsCompleted = shown.reps,
+                        rir = rir
+                    )
+                )
             }
+            position++
+            if (position < plan.size) startRest() else repository.finishWorkoutSession(sessionId)
+            showCurrentSet(shown.weight)
+            isSaving = false
         }
+    }
+
+    /** Vuelve a la serie recién anotada, con sus valores, para guardarla otra vez. */
+    fun correctLastSet() {
+        val record = lastSaved ?: return
+        position--
+        isCorrecting = true
+        showCurrentSet(record.weightUsed, record.repsCompleted)
+        _rest.value = null
+    }
+
+    fun changeRest(seconds: Int) = _rest.update { rest ->
+        val now = SystemClock.elapsedRealtime()
+        rest?.copy(endsAt = (rest.endsAt + seconds * 1000).coerceAtLeast(now))
+            ?.let { it.copy(totalMillis = maxOf(it.totalMillis, it.endsAt - now)) }
+    }
+
+    fun endRest() {
+        _rest.value = null
+    }
+
+    private fun startRest() {
+        _rest.value = Rest(SystemClock.elapsedRealtime() + REST_MILLIS, REST_MILLIS)
+    }
+
+    private fun showCurrentSet(weight: Double, reps: Int? = null) {
+        val set = plan.getOrNull(position)
+        _state.value = if (set == null) WorkoutState.Finished else WorkoutState.Training(
+            exerciseId = set.exercise.exercise.id,
+            exerciseName = set.exercise.exercise.name,
+            setNumber = set.number,
+            totalSets = set.exercise.routineExercise.targetSets,
+            weight = weight,
+            reps = reps ?: set.exercise.routineExercise.targetReps
+        )
+    }
+
+    private fun edit(change: WorkoutState.Training.() -> WorkoutState.Training) =
+        _state.update { if (it is WorkoutState.Training) it.change() else it }
+
+    private data class PlannedSet(val exercise: RoutineExerciseWithExercise, val number: Int)
+
+    private companion object {
+        // Provisionales hasta que el motor proponga el peso y el descanso se elija en Ajustes.
+        const val INITIAL_WEIGHT = 60.0
+        const val WEIGHT_STEP = 2.5
+        const val REST_MILLIS = 90_000L
     }
 }
