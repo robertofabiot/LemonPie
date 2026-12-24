@@ -28,6 +28,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -135,7 +136,7 @@ class ViewModelsTest {
         viewModel.saveSet(rir = 0) // Un segundo toque no anota otra serie
 
         val next = viewModel.training { it.setNumber == 2 }
-        assertEquals(first.weight + 2.5, next.weight, 0.0)
+        assertEquals(first.weight!! + 2.5, next.weight!!, 0.0)
         assertEquals(first.reps, next.reps)
         assertNotNull(viewModel.rest.await { true })
         val saved = savedSets(first.exerciseId).single()
@@ -174,5 +175,21 @@ class ViewModelsTest {
 
         viewModel.state.await { it is WorkoutState.Finished }
         assertEquals(total, (1..20).sumOf { savedSets(it).size })
+    }
+
+    @Test
+    fun `un ejercicio sin peso no pide peso ni cambia el de los demas`() = runBlocking {
+        val id = repository.createExercise("Fondos", equipmentTypeId = 6, isUnilateral = false)
+        repository.addExerciseToRoutine(2, id)
+        repository.addExerciseToRoutine(2, 1)
+        repeat(2) { repository.changeTargetSets(repository.getExercisesWithDetailsForRoutine(2).first().first().routineExercise.id, -1) }
+        val viewModel = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 2)))
+
+        val fondos = viewModel.training()
+        assertNull(fondos.weight)
+        viewModel.saveSet(rir = 1)
+
+        assertEquals(60.0, viewModel.training { it.exerciseId == 1 }.weight!!, 0.0)
+        assertEquals(0.0, savedSets(id).single().weightUsed, 0.0)
     }
 }

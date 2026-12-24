@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.lemonpieapp.data.entities.LoadType
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WeightUnit
@@ -25,7 +26,8 @@ sealed interface WorkoutState {
         val exerciseName: String,
         val setNumber: Int,
         val totalSets: Int,
-        val weight: Double,
+        /** Null si el ejercicio se hace sin peso. */
+        val weight: Double?,
         val reps: Int
     ) : WorkoutState
 
@@ -50,6 +52,7 @@ class WorkoutViewModel @Inject constructor(
     /** Todas las series de la rutina, una detrás de otra. */
     private var plan: List<PlannedSet> = emptyList()
     private var position = 0
+    private var weight = INITIAL_WEIGHT
     private var lastSaved: SetRecord? = null
     private var isCorrecting = false
     private var isSaving = false
@@ -62,15 +65,17 @@ class WorkoutViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            plan = repository.getExercisesWithDetailsForRoutine(routineId).first().flatMap { exercise ->
-                (1..exercise.routineExercise.targetSets).map { PlannedSet(exercise, it) }
+            val loadTypes = repository.equipmentTypes.first().associate { it.id to it.loadType }
+            plan = repository.getExercisesWithDetailsForRoutine(routineId).first().flatMap { item ->
+                val usesWeight = loadTypes[item.exercise.equipmentTypeId] != LoadType.BODYWEIGHT
+                (1..item.routineExercise.targetSets).map { PlannedSet(item, it, usesWeight) }
             }
             sessionId = repository.createWorkoutSession(routineId)
-            showCurrentSet(INITIAL_WEIGHT)
+            showCurrentSet()
         }
     }
 
-    fun changeWeight(steps: Int) = edit { copy(weight = (weight + steps * WEIGHT_STEP).coerceAtLeast(0.0)) }
+    fun changeWeight(steps: Int) = edit { copy(weight = weight?.let { (it + steps * WEIGHT_STEP).coerceAtLeast(0.0) }) }
 
     fun changeReps(steps: Int) = edit { copy(reps = (reps + steps).coerceAtLeast(0)) }
 
@@ -79,11 +84,13 @@ class WorkoutViewModel @Inject constructor(
         val shown = _state.value as? WorkoutState.Training ?: return
         if (isSaving || _rest.value != null) return
         isSaving = true
+        val weightUsed = shown.weight ?: 0.0
+        shown.weight?.let { weight = it }
 
         viewModelScope.launch {
             val corrected = lastSaved?.takeIf { isCorrecting }
             if (corrected != null) {
-                lastSaved = corrected.copy(weightUsed = shown.weight, repsCompleted = shown.reps, rir = rir)
+                lastSaved = corrected.copy(weightUsed = weightUsed, repsCompleted = shown.reps, rir = rir)
                     .also { repository.updateSetRecord(it) }
                 isCorrecting = false
             } else {
@@ -93,7 +100,7 @@ class WorkoutViewModel @Inject constructor(
                         exerciseId = shown.exerciseId,
                         setNumber = shown.setNumber,
                         targetReps = plan[position].exercise.routineExercise.targetReps,
-                        weightUsed = shown.weight,
+                        weightUsed = weightUsed,
                         unit = WeightUnit.KG, // La pantalla todavía registra solo en kg
                         repsCompleted = shown.reps,
                         rir = rir
@@ -102,7 +109,7 @@ class WorkoutViewModel @Inject constructor(
             }
             position++
             if (position < plan.size) startRest() else repository.finishWorkoutSession(sessionId)
-            showCurrentSet(shown.weight)
+            showCurrentSet()
             isSaving = false
         }
     }
@@ -112,7 +119,7 @@ class WorkoutViewModel @Inject constructor(
         val record = lastSaved ?: return
         position--
         isCorrecting = true
-        showCurrentSet(record.weightUsed, record.repsCompleted)
+        showCurrentSet(record.repsCompleted)
         _rest.value = null
     }
 
@@ -130,14 +137,14 @@ class WorkoutViewModel @Inject constructor(
         _rest.value = Rest(SystemClock.elapsedRealtime() + REST_MILLIS, REST_MILLIS)
     }
 
-    private fun showCurrentSet(weight: Double, reps: Int? = null) {
+    private fun showCurrentSet(reps: Int? = null) {
         val set = plan.getOrNull(position)
         _state.value = if (set == null) WorkoutState.Finished else WorkoutState.Training(
             exerciseId = set.exercise.exercise.id,
             exerciseName = set.exercise.exercise.name,
             setNumber = set.number,
             totalSets = set.exercise.routineExercise.targetSets,
-            weight = weight,
+            weight = weight.takeIf { set.usesWeight },
             reps = reps ?: set.exercise.routineExercise.targetReps
         )
     }
@@ -145,7 +152,7 @@ class WorkoutViewModel @Inject constructor(
     private fun edit(change: WorkoutState.Training.() -> WorkoutState.Training) =
         _state.update { if (it is WorkoutState.Training) it.change() else it }
 
-    private data class PlannedSet(val exercise: RoutineExerciseWithExercise, val number: Int)
+    private data class PlannedSet(val exercise: RoutineExerciseWithExercise, val number: Int, val usesWeight: Boolean)
 
     private companion object {
         // Provisionales hasta que el motor proponga el peso y el descanso se elija en Ajustes.

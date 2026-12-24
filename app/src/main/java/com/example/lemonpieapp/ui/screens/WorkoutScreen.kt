@@ -129,8 +129,10 @@ private fun TrainingLayer(
                 Column {
                     ExerciseTitle(set.exerciseId, set.exerciseName)
                     Spacer(Modifier.heightIn(min = numberHeight * 0.3f))
-                    BigNumber(formatWeight(set.weight), set.weight, "kg", "peso", numberHeight, onWeight)
-                    Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
+                    if (set.weight != null) {
+                        BigNumber(formatWeight(set.weight), set.weight, "kg", "peso", numberHeight, onWeight)
+                        Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
+                    }
                     BigNumber("${set.reps}", set.reps.toDouble(), "repeticiones", "repeticiones", numberHeight, onReps)
                 }
                 ReserveChoice(Modifier.padding(top = 20.dp), onSave)
