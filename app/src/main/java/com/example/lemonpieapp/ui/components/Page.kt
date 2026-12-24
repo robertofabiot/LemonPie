@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -226,7 +228,7 @@ fun PromptPage(
             Modifier.fillMaxWidth().padding(top = 14.dp).focusRequester(focus),
             style, placeholder, keyboardType, confirmOnce
         )
-        options()
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = PageFade), content = options)
     }
 }
 
