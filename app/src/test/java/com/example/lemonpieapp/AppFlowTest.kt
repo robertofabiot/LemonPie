@@ -2,6 +2,8 @@ package com.example.lemonpieapp
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
@@ -25,7 +28,6 @@ import org.robolectric.shadows.ShadowLooper
 
 /**
  * Recorre la app real, con su base de datos y Hilt, desde una instalación limpia.
- * No abre pantallas con campos de texto: en Robolectric nunca terminan de dibujarse.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi")
@@ -149,6 +151,42 @@ class AppFlowTest {
         assertEquals(0, count("Deshacer"))
     }
 
+    @Test
+    fun `se arma una rutina propia desde cero`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Rutinas")
+        waitForLabel("Crear rutina")
+        // Un campo de texto mantiene viva la pantalla: aquí el reloj se avanza a mano.
+        compose.mainClock.autoAdvance = false
+        settle()
+        tapLabel("Crear rutina"); settle()
+        type("Espalda"); settle()
+        tap("Crear rutina"); tap("Crear rutina"); settle()
+
+        tapLabel("lunes"); tapLabel("jueves"); settle()
+        compose.onNodeWithContentDescription("jueves").assertIsSelected()
+        tap("Agregar ejercicio"); settle()
+        tapLabel("Crear ejercicio"); settle()
+        type("Remo con mancuerna"); settle()
+        compose.onNodeWithText("Crear ejercicio").assertIsNotEnabled()
+        tap("Mancuernas"); tap("Un lado por vez"); settle()
+        assertEquals(1, count("Anota el peso de una mancuerna. Cuenta las repeticiones del lado que hizo menos."))
+        tap("Crear ejercicio"); settle()
+
+        // Vuelve a la rutina con el ejercicio abierto para ajustarlo.
+        tapLabel("Más series"); tapLabel("Menos repeticiones"); settle()
+        assertEquals(listOf(1, 1), listOf(count("4"), count("9")))
+
+        tapLabel("Volver"); settle()
+        assertEquals(listOf(1, 1), listOf(count("Espalda"), count("Lunes y jueves")))
+        tap("Hoy"); settle()
+        tap("Espalda"); settle()
+        assertEquals(1, count("4 × 9"))
+        tap("Empezar"); settle()
+        compose.onNodeWithContentDescription("Serie 1 de 4").assertExists()
+        assertEquals(1, count("repeticiones por lado"))
+    }
+
     private fun openRoutine(name: String) {
         waitFor("Mis ejercicios")
         waitFor(name)
@@ -158,6 +196,8 @@ class AppFlowTest {
     }
 
     private fun top(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().top
+
+    private fun type(name: String) = compose.onNodeWithContentDescription("Nombre").performTextInput(name)
 
     /** Deja que terminen las lecturas de la base y las animaciones. */
     private fun settle() = repeat(25) {
