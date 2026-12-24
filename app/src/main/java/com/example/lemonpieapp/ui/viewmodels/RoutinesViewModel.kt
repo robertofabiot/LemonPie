@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -38,6 +40,16 @@ class RoutineViewModel @Inject constructor(
         combine(repository.routines, repository.getExercisesWithDetailsForRoutine(routineId)) { routines, exercises ->
             routines.find { it.id == routineId }?.let { RoutinePlan(it, exercises) }
         }.asState(viewModelScope, null)
+
+    private val editedName = MutableStateFlow<String?>(null)
+
+    init {
+        viewModelScope.launch { editedName.filterNotNull().collect { repository.renameRoutine(routineId, it) } }
+    }
+
+    fun rename(name: String) {
+        if (name.isNotBlank()) editedName.value = name.trim()
+    }
 
     fun delete(onDone: () -> Unit) {
         val routine = plan.value?.routine ?: return

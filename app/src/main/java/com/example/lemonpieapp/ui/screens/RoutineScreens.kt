@@ -24,9 +24,8 @@ import com.example.lemonpieapp.ui.components.PromptPage
 import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.TabTitle
 import com.example.lemonpieapp.ui.components.TextAction
-import com.example.lemonpieapp.ui.components.Title
+import com.example.lemonpieapp.ui.components.TitleField
 import com.example.lemonpieapp.ui.components.rememberLast
-import com.example.lemonpieapp.ui.components.sharedName
 import com.example.lemonpieapp.ui.theme.SoftInk
 import com.example.lemonpieapp.ui.viewmodels.RoutineViewModel
 import com.example.lemonpieapp.ui.viewmodels.RoutinesViewModel
@@ -71,6 +70,7 @@ fun NewRoutineScreen(onBack: () -> Unit, viewModel: RoutinesViewModel = hiltView
     )
 }
 
+/** Una rutina. No hay botón de guardar: cada cambio se guarda al hacerlo. */
 @Composable
 fun RoutineScreen(onBack: () -> Unit, viewModel: RoutineViewModel = hiltViewModel()) {
     // Al borrarla, su nombre sigue a la vista mientras la pantalla se va.
@@ -83,7 +83,7 @@ fun RoutineScreen(onBack: () -> Unit, viewModel: RoutineViewModel = hiltViewMode
         bottom = { if (plan != null) TextAction("Borrar rutina", { isDeleting = true }, color = SoftInk) }
     ) {
         if (plan == null) return@Page
-        Title(plan.routine.name, Modifier.padding(top = 12.dp).sharedName(routineKey(plan.routine.id)))
+        TitleField(plan.routine.id, plan.routine.name, viewModel::rename, "Nombre de la rutina", routineKey(plan.routine.id))
         if (plan.exercises.isEmpty()) SoftText("Esta rutina no tiene ejercicios.", Modifier.padding(top = 8.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 16.dp, bottom = PageFade)) {
             items(plan.exercises, key = { it.routineExercise.id }) { ListRow(it.exercise.name, detail = it.goal) }

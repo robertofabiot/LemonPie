@@ -36,6 +36,9 @@ interface RoutineDao {
     @Query("SELECT * FROM routines WHERE id = :routineId")
     suspend fun getRoutineById(routineId: Int): Routine?
 
+    @Query("UPDATE routines SET name = :name WHERE id = :routineId")
+    suspend fun renameRoutine(routineId: Int, name: String): Int
+
     @Transaction
     @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId ORDER BY orderIndex, id")
     fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>>

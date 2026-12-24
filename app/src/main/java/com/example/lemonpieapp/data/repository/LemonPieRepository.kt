@@ -29,6 +29,10 @@ class LemonPieRepository @Inject constructor(
         routineDao.insertRoutine(Routine(name = name))
     }
 
+    suspend fun renameRoutine(routineId: Int, name: String) {
+        routineDao.renameRoutine(routineId, name)
+    }
+
     /** Borra la rutina, o la archiva si ya tiene entrenamientos. */
     suspend fun removeRoutine(routine: Routine) = routineDao.removeRoutine(routine.id)
 
