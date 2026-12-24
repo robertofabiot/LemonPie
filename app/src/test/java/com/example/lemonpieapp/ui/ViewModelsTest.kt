@@ -3,6 +3,8 @@ package com.example.lemonpieapp.ui
 import android.app.AlarmManager
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import com.example.lemonpieapp.data.AppDatabase
 import com.example.lemonpieapp.data.DatabaseSeed
@@ -32,8 +34,10 @@ import com.example.lemonpieapp.ui.viewmodels.WorkoutState
 import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -63,6 +67,7 @@ class ViewModelsTest {
     private lateinit var db: AppDatabase
     private lateinit var repository: LemonPieRepository
     private lateinit var settings: Settings
+    private val viewModels = mutableListOf<ViewModel>()
 
     @Before
     fun setUp() {
@@ -77,16 +82,21 @@ class ViewModelsTest {
 
     @After
     fun tearDown() {
+        // Un modelo abierto sigue escuchando la base y puede usar Main justo cuando se cambia para la prueba siguiente.
+        runBlocking { withTimeout(5_000) { viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } } }
         db.close()
         Dispatchers.resetMain()
     }
+
+    /** Lo deja anotado para cerrarlo al terminar la prueba. */
+    private fun <T : ViewModel> T.tracked(): T = also { viewModels += it }
 
     private suspend fun <T : Any> Flow<T?>.await(condition: (T) -> Boolean): T =
         withTimeout(5_000) { first { it != null && condition(it) }!! }
 
     // --- Gimnasio ---
 
-    private fun gymViewModel(id: Int) = GymViewModel(repository, SavedStateHandle(mapOf("gymId" to id)))
+    private fun gymViewModel(id: Int) = GymViewModel(repository, SavedStateHandle(mapOf("gymId" to id))).tracked()
 
     private fun GymState.weights(): List<Inventory> = equipment.flatMap { it.weights }
 
@@ -137,7 +147,7 @@ class ViewModelsTest {
 
     // --- Hoy ---
 
-    private fun homeViewModel() = HomeViewModel(repository, SavedStateHandle())
+    private fun homeViewModel() = HomeViewModel(repository, SavedStateHandle()).tracked()
 
     @Test
     fun `hoy se abre con la rutina del dia y al otro dia olvida la elegida`() = runBlocking {
@@ -217,7 +227,7 @@ class ViewModelsTest {
     private fun kg(value: Double) = Weight(value, WeightUnit.KG)
 
     private fun workoutViewModel(routineId: Int = 1, saved: SavedStateHandle = SavedStateHandle(mapOf("routineId" to routineId))) =
-        WorkoutViewModel(repository, settings, RestAlarm(RuntimeEnvironment.getApplication()), saved)
+        WorkoutViewModel(repository, settings, RestAlarm(RuntimeEnvironment.getApplication()), saved).tracked()
 
     /** Espera la primera serie y, como nunca se hizo el ejercicio, elige con qué peso empezar. */
     private suspend fun WorkoutViewModel.start(weight: Double = 20.0): WorkoutState.Training {
@@ -540,8 +550,8 @@ class ViewModelsTest {
     @Test
     fun `al agregar un ejercicio solo ofrece los que faltan y lo deja abierto en la rutina`() = runBlocking {
         val inRoutine = SavedStateHandle(mapOf("routineId" to 1))
-        val routine = RoutineViewModel(repository, inRoutine)
-        val picker = ExercisesViewModel(repository, inRoutine)
+        val routine = RoutineViewModel(repository, inRoutine).tracked()
+        val picker = ExercisesViewModel(repository, inRoutine).tracked()
         routine.plan.await { it.exercises.size == 3 }
         assertTrue(picker.exercises.await { true }.isEmpty())
         assertNull(routine.openId.value)
@@ -558,13 +568,13 @@ class ViewModelsTest {
     fun `mis ejercicios se ordenan por nombre sin separar los acentos`() = runBlocking {
         repository.createExercise("Zancadas", 3, false)
         repository.createExercise("Ángel invertido", 6, false)
-        val names = ExercisesViewModel(repository, SavedStateHandle()).exercises.await { it.size == 5 }.map { it.name }
+        val names = ExercisesViewModel(repository, SavedStateHandle()).tracked().exercises.await { it.size == 5 }.map { it.name }
         assertEquals(listOf("Ángel invertido", "Extensión de tríceps", "Press de banca", "Press militar", "Zancadas"), names)
     }
 
     @Test
     fun `los cambios de un ejercicio se guardan al hacerlos`() = runBlocking {
-        val viewModel = ExerciseViewModel(repository, SavedStateHandle(mapOf("exerciseId" to 1)))
+        val viewModel = ExerciseViewModel(repository, SavedStateHandle(mapOf("exerciseId" to 1))).tracked()
         viewModel.rename("Banca plana")
         viewModel.rename("  ")
         viewModel.setEquipment(3)
@@ -591,7 +601,7 @@ class ViewModelsTest {
         }
     }
 
-    private fun setViewModel(set: SetRecord) = SetViewModel(repository, SavedStateHandle(mapOf("setId" to set.id)))
+    private fun setViewModel(set: SetRecord) = SetViewModel(repository, SavedStateHandle(mapOf("setId" to set.id))).tracked()
 
     private suspend fun proposedWeight() = repository.getPlan(1).first().first().weight?.value
 
@@ -601,7 +611,7 @@ class ViewModelsTest {
         val lastYear = Calendar.getInstance().run { timeInMillis = now; add(Calendar.YEAR, -1); timeInMillis }
         listOf(lastYear, now, now).forEach { train(startedAt = it) }
 
-        val months = HistoryViewModel(repository).months.await { it.isNotEmpty() }
+        val months = HistoryViewModel(repository).tracked().months.await { it.isNotEmpty() }
         assertEquals(listOf(formatMonth(now), formatMonth(lastYear)), months.keys.toList())
         assertEquals(listOf(2, 1), months.values.map { it.size })
     }
