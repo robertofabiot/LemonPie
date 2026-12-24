@@ -59,6 +59,18 @@ El resultado es el **promedio de repeticiones** de las series hechas con el peso
 - **Descanso:** un tiempo general en ajustes (90 segundos si no se cambia), ±30 segundos en el momento y vibración al terminar, aun con la pantalla apagada. Si la app no está a la vista, además avisa qué sigue.
 - **Entrenamiento a medias:** se puede seguir hasta 12 horas después de empezado. Pasado ese tiempo empieza uno nuevo, y las series del anterior quedan en el historial.
 
+### Historial
+
+- Muestra los entrenamientos por mes y, en cada uno, los ejercicios con su peso, repeticiones y RIR. Nada más.
+- **Tocar una serie la corrige.** La próxima propuesta ya usa el dato corregido.
+- **Borrar una serie** pide confirmación. Si era la única, también se borra el entrenamiento.
+- En un ejercicio sin peso, corregir también ajusta el objetivo que quedó en la rutina, salvo que se haya cambiado a mano o haya un entrenamiento posterior.
+
+### Respaldo
+
+- Un solo archivo `.json` con todos los datos, que se guarda donde se elija con el selector del sistema.
+- **Importar reemplaza todo**, no mezcla. Antes de preguntar, la app comprueba que el archivo sea un respaldo sano, y después dice de cuándo es y cuántos entrenamientos trae.
+
 ### Ejercicios sin peso
 
 Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si no, repite el objetivo. El objetivo nuevo queda en la rutina, donde se puede cambiar. Con lastre se carga como otro ejercicio.
