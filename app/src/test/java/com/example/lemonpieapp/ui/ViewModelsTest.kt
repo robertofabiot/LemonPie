@@ -11,6 +11,7 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
@@ -121,6 +122,8 @@ class ViewModelsTest {
 
     // --- Entrenamiento ---
 
+    private fun kg(value: Double) = Weight(value, WeightUnit.KG)
+
     private fun workoutViewModel() = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 1)))
 
     private suspend fun WorkoutViewModel.training(condition: (WorkoutState.Training) -> Boolean = { true }) =
@@ -133,17 +136,17 @@ class ViewModelsTest {
     fun `anotar una serie la guarda, empieza el descanso y prepara la siguiente`() = runBlocking {
         val viewModel = workoutViewModel()
         val first = viewModel.training()
-        viewModel.changeWeight(1)
+        viewModel.changeWeight(up = true)
         viewModel.changeReps(-2)
         viewModel.saveSet(rir = 2)
         viewModel.saveSet(rir = 0) // Un segundo toque no anota otra serie
 
         val next = viewModel.training { it.setNumber == 2 }
-        assertEquals(first.weight!! + 2.5, next.weight!!, 0.0)
+        assertEquals(kg(62.5), next.weight)
         assertEquals(first.reps, next.reps)
         assertNotNull(viewModel.rest.await { true })
         val saved = savedSets(first.exerciseId).single()
-        assertEquals(listOf(first.weight + 2.5, first.reps - 2, 2), listOf(saved.weightUsed, saved.repsCompleted, saved.rir))
+        assertEquals(listOf(62.5, first.reps - 2, 2), listOf(saved.weightUsed, saved.repsCompleted, saved.rir))
     }
 
     @Test
@@ -155,6 +158,20 @@ class ViewModelsTest {
         viewModel.saveSet(rir = 1)
         viewModel.training { it.setNumber == 2 }
         assertNull(db.workoutDao().getSessions().single().finishedAt)
+    }
+
+    @Test
+    fun `el selector solo pasa por los pesos del equipo de cada ejercicio`() = runBlocking {
+        val dumbbells = repository.createExercise("Vuelos", equipmentTypeId = 3, isUnilateral = false)
+        repository.addExerciseToRoutine(2, dumbbells)
+        val viewModel = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 2)))
+        viewModel.training()
+
+        // Las mancuernas del gimnasio llegan hasta 30 kg.
+        repeat(40) { viewModel.changeWeight(up = true) }
+        assertEquals(kg(30.0), viewModel.training().weight)
+        viewModel.changeWeight(up = false)
+        assertEquals(kg(27.5), viewModel.training().weight)
     }
 
     @Test
@@ -204,7 +221,7 @@ class ViewModelsTest {
         assertTrue(fondos.isUnilateral)
         viewModel.saveSet(rir = 1)
 
-        assertEquals(60.0, viewModel.training { it.exerciseId == 1 }.weight!!, 0.0)
+        assertEquals(kg(60.0), viewModel.training { it.exerciseId == 1 }.weight)
         assertEquals(0.0, savedSets(id).single().weightUsed, 0.0)
     }
 

@@ -87,7 +87,7 @@ fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewMode
         // Mientras otra capa la tapa, un lector de pantalla tampoco debe encontrarla.
         val covered = if (rest != null || isFinished) Modifier.clearAndSetSemantics {} else Modifier
         TrainingLayer(
-            shown, onExit, viewModel::changeWeight, viewModel::changeReps,
+            shown, onExit, viewModel::changeWeight, { up -> viewModel.changeReps(if (up) 1 else -1) },
             onSave = { rir, center -> tapped = center; viewModel.saveSet(rir) },
             modifier = covered
         )
@@ -106,8 +106,8 @@ fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewMode
 private fun TrainingLayer(
     set: WorkoutState.Training?,
     onExit: () -> Unit,
-    onWeight: (Int) -> Unit,
-    onReps: (Int) -> Unit,
+    onWeight: (Boolean) -> Unit,
+    onReps: (Boolean) -> Unit,
     onSave: (Int, Offset) -> Unit,
     modifier: Modifier
 ) {
@@ -130,7 +130,7 @@ private fun TrainingLayer(
                     ExerciseTitle(set.exerciseId, set.exerciseName)
                     Spacer(Modifier.heightIn(min = numberHeight * 0.3f))
                     if (set.weight != null) {
-                        BigNumber(formatWeight(set.weight), set.weight, "kg", "peso", numberHeight, onWeight)
+                        BigNumber(formatWeight(set.weight.value), set.weight.kg, set.weight.unit.label, "peso", numberHeight, onWeight)
                         Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
                     }
                     val unit = if (set.isUnilateral) "repeticiones por lado" else "repeticiones"
@@ -168,7 +168,7 @@ private fun ExerciseTitle(id: Int, name: String) {
 
 /** Un número enorme con su unidad y los botones para cambiarlo debajo. */
 @Composable
-private fun BigNumber(text: String, value: Double, unit: String, name: String, height: Dp, onStep: (Int) -> Unit) {
+private fun BigNumber(text: String, value: Double, unit: String, name: String, height: Dp, onStep: (Boolean) -> Unit) {
     Column {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             RollingNumber(text, value, numberStyle(text, height, maxWidth), Modifier.offset(x = (-4).dp))
@@ -176,8 +176,8 @@ private fun BigNumber(text: String, value: Double, unit: String, name: String, h
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(unit, Modifier.weight(1f), color = SoftInk, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
             Row(Modifier.offset(x = 9.dp), Arrangement.spacedBy(20.dp)) {
-                StepAction(LemonIcons.Minus, "Menos $name", { onStep(-1) })
-                StepAction(LemonIcons.Plus, "Más $name", { onStep(1) })
+                StepAction(LemonIcons.Minus, "Menos $name", { onStep(false) })
+                StepAction(LemonIcons.Plus, "Más $name", { onStep(true) })
             }
         }
     }

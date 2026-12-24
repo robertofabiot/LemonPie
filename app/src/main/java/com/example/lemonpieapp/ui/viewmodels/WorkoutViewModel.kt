@@ -4,11 +4,13 @@ import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.lemonpieapp.data.entities.LoadType
-import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.domain.PlannedExercise
+import com.example.lemonpieapp.domain.Weight
+import com.example.lemonpieapp.domain.result
+import com.example.lemonpieapp.domain.step
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.abs
 
 sealed interface WorkoutState {
     data object Loading : WorkoutState
@@ -27,7 +30,9 @@ sealed interface WorkoutState {
         val setNumber: Int,
         val totalSets: Int,
         /** Null si el ejercicio se hace sin peso. */
-        val weight: Double?,
+        val weight: Weight?,
+        /** Los pesos que se pueden elegir, de menor a mayor. */
+        val weights: List<Weight>,
         val reps: Int,
         val targetReps: Int,
         val isUnilateral: Boolean
@@ -66,7 +71,6 @@ class WorkoutViewModel @Inject constructor(
     private val current: PlannedSet?
         get() = correcting?.let { record -> plan.find { it.matches(record) } } ?: plan.find { records.none(it::matches) }
 
-    private var weight = INITIAL_WEIGHT
     private var isSaving = false
 
     private val _state = MutableStateFlow<WorkoutState>(WorkoutState.Loading)
@@ -77,16 +81,15 @@ class WorkoutViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val loadTypes = repository.equipmentTypes.first().associate { it.id to it.loadType }
-            plan = repository.getExercisesWithDetailsForRoutine(routineId).first().flatMap { item ->
-                val usesWeight = loadTypes[item.exercise.equipmentTypeId] != LoadType.BODYWEIGHT
-                (1..item.routineExercise.targetSets).map { PlannedSet(item, it, usesWeight) }
+            plan = repository.getPlan(routineId).first().flatMap { exercise ->
+                (1..exercise.item.routineExercise.targetSets).map { PlannedSet(exercise, it) }
             }
             showCurrentSet()
         }
     }
 
-    fun changeWeight(steps: Int) = edit { copy(weight = weight?.let { (it + steps * WEIGHT_STEP).coerceAtLeast(0.0) }) }
+    /** Pasa al siguiente peso que hay en el gimnasio. */
+    fun changeWeight(up: Boolean) = edit { copy(weight = weight?.let { weights.step(it, up) }) }
 
     fun changeReps(steps: Int) = edit { copy(reps = (reps + steps).coerceAtLeast(0)) }
 
@@ -95,8 +98,6 @@ class WorkoutViewModel @Inject constructor(
         val shown = _state.value as? WorkoutState.Training ?: return
         if (isSaving || _rest.value != null) return
         isSaving = true
-        shown.weight?.let { weight = it }
-
         viewModelScope.launch {
             val corrected = correcting
             val record = SetRecord(
@@ -105,8 +106,8 @@ class WorkoutViewModel @Inject constructor(
                 exerciseId = shown.exerciseId,
                 setNumber = shown.setNumber,
                 targetReps = shown.targetReps,
-                weightUsed = shown.weight ?: 0.0,
-                unit = WeightUnit.KG, // La pantalla todavía registra solo en kg
+                weightUsed = shown.weight?.value ?: 0.0,
+                unit = shown.weight?.unit ?: WeightUnit.KG,
                 repsCompleted = shown.reps,
                 rir = rir
             )
@@ -148,29 +149,38 @@ class WorkoutViewModel @Inject constructor(
 
     private fun showCurrentSet() {
         val set = current
-        _state.value = if (set == null) WorkoutState.Finished else WorkoutState.Training(
-            exerciseId = set.exercise.exercise.id,
-            exerciseName = set.exercise.exercise.name,
+        if (set == null) {
+            _state.value = WorkoutState.Finished
+            return
+        }
+        val (exercise, target) = set.planned.item.run { exercise to routineExercise }
+        val last = correcting ?: records.lastOrNull { it.exerciseId == exercise.id }
+        _state.value = WorkoutState.Training(
+            exerciseId = exercise.id,
+            exerciseName = exercise.name,
             setNumber = set.number,
-            totalSets = set.exercise.routineExercise.targetSets,
-            weight = weight.takeIf { set.usesWeight },
-            reps = correcting?.repsCompleted ?: set.exercise.routineExercise.targetReps,
-            targetReps = set.exercise.routineExercise.targetReps,
-            isUnilateral = set.exercise.exercise.isUnilateral
+            totalSets = target.targetSets,
+            weight = if (set.planned.weights.isEmpty()) null else last?.result?.weight ?: startingWeight(set.planned),
+            weights = set.planned.weights,
+            reps = correcting?.repsCompleted ?: target.targetReps,
+            targetReps = target.targetReps,
+            isUnilateral = exercise.isUnilateral
         )
     }
+
+    private fun startingWeight(planned: PlannedExercise): Weight =
+        planned.weights.minBy { abs(it.kg - INITIAL_KG) }
 
     private fun edit(change: WorkoutState.Training.() -> WorkoutState.Training) =
         _state.update { if (it is WorkoutState.Training) it.change() else it }
 
-    private data class PlannedSet(val exercise: RoutineExerciseWithExercise, val number: Int, val usesWeight: Boolean) {
-        fun matches(record: SetRecord) = record.exerciseId == exercise.exercise.id && record.setNumber == number
+    private data class PlannedSet(val planned: PlannedExercise, val number: Int) {
+        fun matches(record: SetRecord) = record.exerciseId == planned.item.exercise.id && record.setNumber == number
     }
 
     private companion object {
         // Provisionales hasta que el motor proponga el peso y el descanso se elija en Ajustes.
-        const val INITIAL_WEIGHT = 60.0
-        const val WEIGHT_STEP = 2.5
+        const val INITIAL_KG = 60.0
         const val REST_MILLIS = 90_000L
     }
 }
