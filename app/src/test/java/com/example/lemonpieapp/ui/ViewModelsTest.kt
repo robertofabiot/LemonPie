@@ -147,6 +147,17 @@ class ViewModelsTest {
     }
 
     @Test
+    fun `el entrenamiento se guarda recien con la primera serie`() = runBlocking {
+        val viewModel = workoutViewModel()
+        viewModel.training()
+        assertTrue(db.workoutDao().getSessions().isEmpty())
+
+        viewModel.saveSet(rir = 1)
+        viewModel.training { it.setNumber == 2 }
+        assertNull(db.workoutDao().getSessions().single().finishedAt)
+    }
+
+    @Test
     fun `corregir una serie la cambia en lugar de anotar otra`() = runBlocking {
         val viewModel = workoutViewModel()
         val first = viewModel.training()

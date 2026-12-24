@@ -15,6 +15,9 @@ interface WorkoutDao {
     @Insert
     suspend fun insertSession(session: WorkoutSession): Long
 
+    @Query("SELECT * FROM workout_sessions ORDER BY id")
+    suspend fun getSessions(): List<WorkoutSession>
+
     @Query("UPDATE workout_sessions SET finishedAt = :finishedAt WHERE id = :sessionId")
     suspend fun finishSession(sessionId: Int, finishedAt: Long): Int
 

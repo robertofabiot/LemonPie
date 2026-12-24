@@ -48,7 +48,9 @@ class WorkoutViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val routineId: Int = checkNotNull(savedState["routineId"])
-    private var sessionId = 0
+
+    /** Null hasta anotar la primera serie: abrir el entrenamiento y salir no deja nada guardado. */
+    private var sessionId: Int? = null
 
     /** Todas las series de la rutina, una detrás de otra. */
     private var plan: List<PlannedSet> = emptyList()
@@ -71,7 +73,6 @@ class WorkoutViewModel @Inject constructor(
                 val usesWeight = loadTypes[item.exercise.equipmentTypeId] != LoadType.BODYWEIGHT
                 (1..item.routineExercise.targetSets).map { PlannedSet(item, it, usesWeight) }
             }
-            sessionId = repository.createWorkoutSession(routineId)
             showCurrentSet()
         }
     }
@@ -95,9 +96,10 @@ class WorkoutViewModel @Inject constructor(
                     .also { repository.updateSetRecord(it) }
                 isCorrecting = false
             } else {
+                val session = sessionId ?: repository.createWorkoutSession(routineId).also { sessionId = it }
                 lastSaved = repository.insertSetRecord(
                     SetRecord(
-                        sessionId = sessionId,
+                        sessionId = session,
                         exerciseId = shown.exerciseId,
                         setNumber = shown.setNumber,
                         targetReps = plan[position].exercise.routineExercise.targetReps,
@@ -109,7 +111,7 @@ class WorkoutViewModel @Inject constructor(
                 )
             }
             position++
-            if (position == plan.size) repository.finishWorkoutSession(sessionId)
+            if (position == plan.size) sessionId?.let { repository.finishWorkoutSession(it) }
             showCurrentSet()
             isSaving = false
             if (position < plan.size) startRest()
