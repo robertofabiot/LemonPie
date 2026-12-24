@@ -25,7 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -95,18 +98,26 @@ fun PastWorkoutScreen(onBack: () -> Unit, onOpenSet: (Int) -> Unit, viewModel: P
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BlockRow(block: WeightBlock, modifier: Modifier, onOpenSet: (Int) -> Unit) {
-    Column(modifier.fillMaxWidth().padding(top = if (block.isFirst) 26.dp else 6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.weight(1f).alignByBaseline()) {
-                if (block.isFirst) {
+    val weightStyle = MaterialTheme.typography.bodyLarge
+    Column(modifier.fillMaxWidth().padding(top = if (block.isFirst) 26.dp else 4.dp)) {
+        if (block.isFirst) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(Modifier.weight(1f).alignByBaseline()) {
                     Text(block.exercise.name, Modifier.sharedName(doneExerciseKey(block.exercise.id)), style = MaterialTheme.typography.titleLarge)
                 }
+                block.weight?.let { Text(formatWeight(it), Modifier.alignByBaseline(), style = weightStyle) }
             }
-            block.weight?.let { Text(formatWeight(it), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge) }
         }
-        Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.padding(top = 2.dp).semantics { isTraversalGroup = true }, verticalAlignment = Alignment.Bottom) {
             FlowRow(Modifier.weight(1f)) { block.sets.forEach { set -> SetCell(set) { onOpenSet(set.id) } } }
-            SoftText("RIR", Modifier.clearAndSetSemantics {}.padding(bottom = 3.dp))
+            Column(Modifier.padding(bottom = 3.dp), horizontalAlignment = Alignment.End) {
+                // Un cambio de peso va a la altura de sus repeticiones, y se lee antes que ellas.
+                if (!block.isFirst) block.weight?.let {
+                    val lineHeight = MaterialTheme.typography.titleLarge.lineHeight
+                    Text(formatWeight(it), Modifier.semantics { traversalIndex = -1f }, style = weightStyle.copy(lineHeight = lineHeight))
+                }
+                SoftText("RIR", Modifier.clearAndSetSemantics {})
+            }
         }
     }
 }
