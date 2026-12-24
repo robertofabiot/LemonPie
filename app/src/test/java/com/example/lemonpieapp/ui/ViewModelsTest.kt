@@ -1,5 +1,6 @@
 package com.example.lemonpieapp.ui
 
+import android.app.AlarmManager
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
@@ -18,6 +19,7 @@ import com.example.lemonpieapp.domain.SetResult
 import com.example.lemonpieapp.domain.WeekDay
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.domain.weekDayOf
+import com.example.lemonpieapp.rest.RestAlarm
 import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
@@ -46,6 +48,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.Calendar
 import java.util.concurrent.CopyOnWriteArrayList
@@ -212,7 +215,7 @@ class ViewModelsTest {
     private fun kg(value: Double) = Weight(value, WeightUnit.KG)
 
     private fun workoutViewModel(routineId: Int = 1) =
-        WorkoutViewModel(repository, settings, SavedStateHandle(mapOf("routineId" to routineId)))
+        WorkoutViewModel(repository, settings, RestAlarm(RuntimeEnvironment.getApplication()), SavedStateHandle(mapOf("routineId" to routineId)))
 
     /** Espera la primera serie y, como nunca se hizo el ejercicio, elige con qué peso empezar. */
     private suspend fun WorkoutViewModel.start(weight: Double = 20.0): WorkoutState.Training {
@@ -484,6 +487,36 @@ class ViewModelsTest {
 
         settings.changeRest(steps = -100)
         assertEquals(15, Settings(RuntimeEnvironment.getApplication()).restSeconds.value)
+    }
+
+    @Test
+    fun `el aviso del descanso sigue a los cambios y se quita al saltarlo`() = runBlocking {
+        val alarms = shadowOf(RuntimeEnvironment.getApplication().getSystemService(AlarmManager::class.java))
+        val viewModel = workoutViewModel()
+        viewModel.start()
+        assertNull(alarms.peekNextScheduledAlarm())
+
+        viewModel.saveSet(rir = 0)
+        val rest = viewModel.rest.await { true }
+        assertEquals(rest.endsAt, alarms.peekNextScheduledAlarm()!!.triggerAtMs)
+
+        viewModel.changeRest(seconds = 30)
+        assertEquals(rest.endsAt + 30_000, alarms.scheduledAlarms.single().triggerAtMs)
+
+        viewModel.endRest()
+        assertNull(alarms.peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun `si el descanso termina solo el aviso no se quita`() = runBlocking {
+        val alarms = shadowOf(RuntimeEnvironment.getApplication().getSystemService(AlarmManager::class.java))
+        val viewModel = workoutViewModel()
+        viewModel.start()
+        viewModel.saveSet(rir = 0)
+        viewModel.rest.await { true }
+        viewModel.changeRest(seconds = -600)
+        viewModel.endRest()
+        assertNotNull(alarms.peekNextScheduledAlarm())
     }
 
     // --- Rutinas y ejercicios ---

@@ -16,6 +16,7 @@ import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.domain.canResume
 import com.example.lemonpieapp.domain.result
 import com.example.lemonpieapp.domain.step
+import com.example.lemonpieapp.rest.RestAlarm
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +61,7 @@ data class Rest(val endsAt: Long, val totalMillis: Long)
 class WorkoutViewModel @Inject constructor(
     private val repository: LemonPieRepository,
     private val settings: Settings,
+    private val alarm: RestAlarm,
     savedState: SavedStateHandle
 ) : ViewModel() {
 
@@ -153,22 +155,32 @@ class WorkoutViewModel @Inject constructor(
     fun correctLastSet() {
         correcting = records.lastOrNull() ?: return
         showCurrentSet()
-        _rest.value = null
+        setRest(null)
     }
 
-    fun changeRest(seconds: Int) = _rest.update { rest ->
+    fun changeRest(seconds: Int) {
+        val rest = _rest.value ?: return
         val now = SystemClock.elapsedRealtime()
-        rest?.copy(endsAt = (rest.endsAt + seconds * 1000).coerceAtLeast(now))
-            ?.let { it.copy(totalMillis = maxOf(it.totalMillis, it.endsAt - now)) }
+        val endsAt = (rest.endsAt + seconds * 1000).coerceAtLeast(now)
+        setRest(Rest(endsAt, maxOf(rest.totalMillis, endsAt - now)))
     }
 
-    fun endRest() {
-        _rest.value = null
-    }
+    fun endRest() = setRest(null)
+
+    /** Al salir a mitad de un descanso ya no hay nada que avisar. */
+    fun leave() = alarm.cancel()
 
     private fun startRest() {
         val millis = settings.restSeconds.value * 1000L
-        _rest.value = Rest(SystemClock.elapsedRealtime() + millis, millis)
+        setRest(Rest(SystemClock.elapsedRealtime() + millis, millis))
+    }
+
+    private fun setRest(rest: Rest?) {
+        val before = _rest.value
+        if (rest != null) alarm.schedule(rest.endsAt)
+        // Si terminó solo, el aviso está por salir y no hay que quitarlo.
+        else if (before != null && before.endsAt > SystemClock.elapsedRealtime()) alarm.cancel()
+        _rest.value = rest
     }
 
     private fun showCurrentSet() {

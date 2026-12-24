@@ -1,5 +1,6 @@
 package com.example.lemonpieapp.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -89,23 +90,25 @@ fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewMode
         shown = training
     }
     var tapped by remember { mutableStateOf(Offset.Unspecified) }
+    val exit = { viewModel.leave(); onExit() }
+    BackHandler(onBack = exit)
 
     Box(Modifier.fillMaxSize()) {
         // Mientras otra capa la tapa, un lector de pantalla tampoco debe encontrarla.
         val covered = if (rest != null || isFinished) Modifier.clearAndSetSemantics {} else Modifier
         TrainingLayer(
-            shown, onExit, viewModel::chooseWeight, viewModel::changeWeight, { up -> viewModel.changeReps(if (up) 1 else -1) },
+            shown, exit, viewModel::chooseWeight, viewModel::changeWeight, { up -> viewModel.changeReps(if (up) 1 else -1) },
             onSave = { rir, center -> tapped = center; viewModel.saveSet(rir) },
             modifier = covered
         )
         RestLayer(
             rest, training, tapped,
-            onExit = onExit,
+            onExit = exit,
             onCorrect = viewModel::correctLastSet,
             onChange = viewModel::changeRest,
             onEnd = viewModel::endRest
         )
-        FinishLayer(isFinished, tapped, onExit)
+        FinishLayer(isFinished, tapped, exit)
     }
 }
 
