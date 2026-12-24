@@ -28,12 +28,19 @@ object Squeeze {
      * @param lastSets series del ejercicio en la última sesión, en orden.
      * @param targetReps objetivo que tenían esas series.
      * @param available pesos del gimnasio activo, de menor a mayor.
+     * @param wasFirstTime si en esa sesión se hizo el ejercicio por primera vez.
      */
-    fun nextSessionWeight(lastSets: List<SetResult>, targetReps: Int, available: List<Weight>): Weight? {
+    fun nextSessionWeight(
+        lastSets: List<SetResult>,
+        targetReps: Int,
+        available: List<Weight>,
+        wasFirstTime: Boolean = false
+    ): Weight? {
         if (lastSets.isEmpty() || available.isEmpty()) return null
 
         // Si el peso cambió a mitad de la sesión, solo cuentan las series con el peso inicial.
-        val current = lastSets.first().weight
+        // La primera vez es al revés: se estaba buscando el peso, y el bueno es el último.
+        val current = (if (wasFirstTime) lastSets.last() else lastSets.first()).weight
         val sets = lastSets.filter { abs(it.weight.kg - current.kg) < EPSILON }
         val hadMargin = sets.any { it.rir > 0 }
         // Se compara la suma en lugar del promedio para no depender de decimales.

@@ -90,6 +90,13 @@ class SqueezeTest {
         assertEquals(kg(52.5), Squeeze.nextSessionWeight(afterFailedSet, 10, gym))
     }
 
+    @Test
+    fun `la primera vez cuenta el ultimo peso y no el de tanteo`() {
+        val lookingForWeight = sets(kg(20.0), "10@3") + sets(kg(30.0), "10@2", "10@1")
+        assertEquals(kg(32.5), Squeeze.nextSessionWeight(lookingForWeight, 10, gym, wasFirstTime = true))
+        assertEquals(kg(22.5), Squeeze.nextSessionWeight(lookingForWeight, 10, gym))
+    }
+
     // --- Casos limite ---
 
     @Test
