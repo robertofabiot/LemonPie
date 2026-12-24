@@ -12,6 +12,7 @@ import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import com.example.lemonpieapp.domain.SetResult
+import com.example.lemonpieapp.domain.WeekDay
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
@@ -42,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.Calendar
 import java.util.concurrent.CopyOnWriteArrayList
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -125,6 +127,26 @@ class ViewModelsTest {
     // --- Hoy ---
 
     private fun homeViewModel() = HomeViewModel(repository, SavedStateHandle())
+
+    @Test
+    fun `hoy se abre con la rutina del dia y al otro dia olvida la elegida`() = runBlocking {
+        fun december(day: Int) = Calendar.getInstance().apply { clear(); set(2026, Calendar.DECEMBER, day, 18, 0) }.timeInMillis
+        repository.toggleWeekDay(1, WeekDay.MONDAY)
+        repository.toggleWeekDay(2, WeekDay.TUESDAY)
+        val home = homeViewModel()
+
+        home.refresh(december(21)) // Lunes
+        home.state.await { it.chosen?.routine?.name == "Empuje" }
+        home.choose(repository.routines.first().single { it.name == "Pierna" })
+        home.state.await { it.chosen?.routine?.name == "Pierna" }
+
+        home.refresh(december(21))
+        assertEquals("Pierna", home.state.await { true }.chosen?.routine?.name)
+        home.refresh(december(22))
+        assertNotNull(home.state.await { it.chosen?.routine?.name == "Tirón" })
+        home.refresh(december(23))
+        assertNotNull(home.state.await { it.chosen == null })
+    }
 
     @Test
     fun `hoy muestra el peso que toca en cada ejercicio`() = runBlocking {

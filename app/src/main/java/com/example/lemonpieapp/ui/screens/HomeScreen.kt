@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.domain.PlannedExercise
@@ -56,7 +57,7 @@ import com.example.lemonpieapp.ui.theme.SoftInk
 import com.example.lemonpieapp.ui.viewmodels.HomeViewModel
 import com.example.lemonpieapp.ui.viewmodels.TodayPlan
 
-/** Hoy: primero pregunta qué rutina toca y después la muestra, lista para empezar. */
+/** Hoy: la rutina del día, lista para empezar. Si no hay ninguna asignada, pregunta cuál. */
 @Composable
 fun HomeScreen(
     onStart: (Int) -> Unit,
@@ -65,6 +66,10 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
     AnimatedContent(
         targetState = state,
         contentKey = { it?.chosen != null },
