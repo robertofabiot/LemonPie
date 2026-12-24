@@ -1,6 +1,7 @@
 package com.example.lemonpieapp.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,9 +32,12 @@ import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.ListRow
 import com.example.lemonpieapp.ui.components.Page
 import com.example.lemonpieapp.ui.components.PageFade
+import com.example.lemonpieapp.ui.components.ReserveChoice
+import com.example.lemonpieapp.ui.components.SetNumbers
 import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.TabTitle
 import com.example.lemonpieapp.ui.components.Title
+import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.rememberLast
 import com.example.lemonpieapp.ui.components.sharedName
 import com.example.lemonpieapp.ui.formatDate
@@ -41,8 +46,11 @@ import com.example.lemonpieapp.ui.formatMonth
 import com.example.lemonpieapp.ui.formatWeight
 import com.example.lemonpieapp.ui.viewmodels.HistoryViewModel
 import com.example.lemonpieapp.ui.viewmodels.PastWorkoutViewModel
+import com.example.lemonpieapp.ui.viewmodels.SetViewModel
 
 private fun workoutKey(id: Int) = "entrenamiento-$id"
+private fun doneExerciseKey(id: Int) = "hecho-$id"
+private fun doneRepsKey(setId: Int) = "hechas-$setId"
 
 /** Los entrenamientos hechos. El mes en curso no lleva título: se da por entendido. */
 @Composable
@@ -64,7 +72,7 @@ fun HistoryScreen(onOpen: (Int) -> Unit, viewModel: HistoryViewModel = hiltViewM
 }
 
 @Composable
-fun PastWorkoutScreen(onBack: () -> Unit, viewModel: PastWorkoutViewModel = hiltViewModel()) {
+fun PastWorkoutScreen(onBack: () -> Unit, onOpenSet: (Int) -> Unit, viewModel: PastWorkoutViewModel = hiltViewModel()) {
     val detail = rememberLast(viewModel.detail.collectAsState().value)
     Page(navigation = LemonIcons.Back, onNavigation = onBack) {
         if (detail == null) return@Page
@@ -72,38 +80,60 @@ fun PastWorkoutScreen(onBack: () -> Unit, viewModel: PastWorkoutViewModel = hilt
         Title(workout.routineName, Modifier.padding(top = 12.dp).sharedName(workoutKey(workout.id)))
         SoftText(formatDate(workout.startedAt), Modifier.padding(top = 8.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 4.dp, bottom = PageFade)) {
-            items(blocks, key = { it.sets.first().id }) { BlockRow(it, Modifier.animateItem()) }
+            items(blocks, key = { it.sets.first().id }) { BlockRow(it, Modifier.animateItem(), onOpenSet) }
         }
     }
 }
 
-/** Series con el mismo peso: arriba las repeticiones y abajo la reserva de cada una. */
+/** Series con el mismo peso: arriba las repeticiones y abajo la reserva de cada una. Se tocan para corregirlas. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BlockRow(block: WeightBlock, modifier: Modifier) {
+private fun BlockRow(block: WeightBlock, modifier: Modifier, onOpenSet: (Int) -> Unit) {
     Column(modifier.fillMaxWidth().padding(top = if (block.isFirst) 26.dp else 6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(if (block.isFirst) block.exercise.name else "", Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.titleLarge)
+            Box(Modifier.weight(1f).alignByBaseline()) {
+                if (block.isFirst) {
+                    Text(block.exercise.name, Modifier.sharedName(doneExerciseKey(block.exercise.id)), style = MaterialTheme.typography.titleLarge)
+                }
+            }
             block.weight?.let { Text(formatWeight(it), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge) }
         }
         Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.Bottom) {
-            FlowRow(Modifier.weight(1f)) { block.sets.forEach { SetCell(it) } }
+            FlowRow(Modifier.weight(1f)) { block.sets.forEach { set -> SetCell(set) { onOpenSet(set.id) } } }
             SoftText("RIR", Modifier.clearAndSetSemantics {}.padding(bottom = 3.dp))
         }
     }
 }
 
 @Composable
-private fun SetCell(set: SetRecord) {
+private fun SetCell(set: SetRecord, onOpen: () -> Unit) {
     val reserve = if (set.rir == 3) "3+" else "${set.rir}"
     Column(
         Modifier
-            .clearAndSetSemantics { contentDescription = "${set.repsCompleted} repeticiones, RIR $reserve" }
+            .pressable(pressedScale = 0.85f, onClick = onOpen)
+            .clearAndSetSemantics {
+                contentDescription = "${set.repsCompleted} repeticiones, RIR $reserve"
+                onClick("Corregir") { onOpen(); true }
+            }
             .widthIn(min = 56.dp)
             .heightIn(min = 52.dp),
         Arrangement.Center
     ) {
-        Text("${set.repsCompleted}", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
+        Text("${set.repsCompleted}", Modifier.sharedName(doneRepsKey(set.id)), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
         SoftText(reserve)
+    }
+}
+
+@Composable
+fun SetScreen(onBack: () -> Unit, viewModel: SetViewModel = hiltViewModel()) {
+    val state by viewModel.correction.collectAsState()
+    Page(navigation = LemonIcons.Back, onNavigation = onBack) {
+        val correction = state ?: return@Page
+        val (exercise, record) = correction
+        SetNumbers(
+            correction.weight, record.repsCompleted, exercise.isUnilateral, viewModel::changeWeight, viewModel::changeReps,
+            repsModifier = Modifier.sharedName(doneRepsKey(record.id)),
+            title = { Title(exercise.name, Modifier.padding(top = 14.dp).sharedName(doneExerciseKey(exercise.id))) }
+        ) { ReserveChoice(record.rir) { rir, _ -> viewModel.setReserve(rir) } }
     }
 }

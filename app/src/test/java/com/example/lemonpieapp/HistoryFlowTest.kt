@@ -1,5 +1,7 @@
 package com.example.lemonpieapp
 
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
 import org.junit.Test
 
 /** Recorre la app mirando lo que ya se entrenó. */
@@ -33,5 +35,21 @@ class HistoryFlowTest : AppTest() {
         tapLabel("Volver")
         waitFor("Press de banca", times = 0)
         waitFor("Historial", times = 2)
+    }
+
+    @Test
+    fun `corregir una serie se guarda al hacerlo`() {
+        trainAndOpenHistory()
+        waitForLabel("10 repeticiones, RIR 1")
+        tapLabel("10 repeticiones, RIR 1")
+        waitForLabel("Podía hacer 1 más")
+        compose.onNodeWithContentDescription("Podía hacer 1 más").assertIsSelected()
+        tapLabel("Menos repeticiones")
+        tapLabel("Más peso")
+        tapLabel("Podía hacer 0 más")
+        waitFor("9")
+        tapLabel("Volver")
+        waitForLabel("9 repeticiones, RIR 0")
+        waitFor("22,5\u00A0kg")
     }
 }

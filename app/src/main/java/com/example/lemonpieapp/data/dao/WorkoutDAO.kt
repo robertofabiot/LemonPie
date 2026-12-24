@@ -42,6 +42,10 @@ interface WorkoutDao {
     @Query("SELECT * FROM set_records WHERE sessionId = :sessionId ORDER BY id")
     fun getSetsWithExercise(sessionId: Int): Flow<List<SetWithExercise>>
 
+    @Transaction
+    @Query("SELECT * FROM set_records WHERE id = :setId")
+    suspend fun getSetWithExercise(setId: Int): SetWithExercise?
+
     @Query("UPDATE workout_sessions SET finishedAt = :finishedAt WHERE id = :sessionId")
     suspend fun finishSession(sessionId: Int, finishedAt: Long): Int
 

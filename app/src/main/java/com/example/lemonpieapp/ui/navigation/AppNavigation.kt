@@ -71,6 +71,7 @@ import com.example.lemonpieapp.ui.screens.NewWeightScreen
 import com.example.lemonpieapp.ui.screens.PastWorkoutScreen
 import com.example.lemonpieapp.ui.screens.RoutineScreen
 import com.example.lemonpieapp.ui.screens.RoutinesScreen
+import com.example.lemonpieapp.ui.screens.SetScreen
 import com.example.lemonpieapp.ui.screens.SettingsScreen
 import com.example.lemonpieapp.ui.screens.WeightsScreen
 import com.example.lemonpieapp.ui.screens.WorkoutScreen
@@ -178,7 +179,13 @@ private fun NavGraphBuilder.destinations(controller: NavHostController) {
         HistoryScreen(onOpen = { entry.whenReady { controller.navigate("history/$it") } })
     }
     page("history/{sessionId}", "sessionId") { entry ->
-        PastWorkoutScreen(onBack = { entry.whenReady { controller.popBackStack() } })
+        PastWorkoutScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            onOpenSet = { entry.whenReady { controller.navigate("set/$it") } }
+        )
+    }
+    page("set/{setId}", "setId") { entry ->
+        SetScreen(onBack = { entry.whenReady { controller.popBackStack() } })
     }
 
     page(Tab.SETTINGS.route) { entry ->

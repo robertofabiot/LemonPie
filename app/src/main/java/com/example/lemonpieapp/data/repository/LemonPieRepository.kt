@@ -28,6 +28,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -133,6 +134,10 @@ class LemonPieRepository @Inject constructor(
             }
         }
 
+    /** Los pesos de un equipo que se pueden armar en el gimnasio en uso. Vacío si es sin peso. */
+    suspend fun getWeights(equipmentTypeId: Int): List<Weight> =
+        activeWeights.flowOn(Dispatchers.Default).first()[equipmentTypeId].orEmpty()
+
     fun getSessionsSince(since: Long): Flow<List<WorkoutSession>> = workoutDao.getSessionsSince(since)
 
     suspend fun getSets(session: WorkoutSession): List<SetRecord> = workoutDao.getSets(session.id)
@@ -172,6 +177,8 @@ class LemonPieRepository @Inject constructor(
     val pastWorkouts: Flow<List<PastWorkout>> = workoutDao.getPastWorkouts()
 
     fun getSetsWithExercise(sessionId: Int): Flow<List<SetWithExercise>> = workoutDao.getSetsWithExercise(sessionId)
+
+    suspend fun getSetWithExercise(setId: Int): SetWithExercise? = workoutDao.getSetWithExercise(setId)
 
     // --- Gimnasios e inventario ---
     fun getAllGymProfiles(): Flow<List<GymProfile>> = inventoryDao.getAllGymProfiles()

@@ -143,7 +143,7 @@ private fun TrainingLayer(
                     weightModifier = Modifier.sharedName(weightKey(shown)),
                     title = { ExerciseTitle(shown) },
                     note = { FailedSetNote(shown) }
-                ) { ReserveChoice(onSave) }
+                ) { ReserveChoice(onChoose = onSave) }
             }
         }
     }
