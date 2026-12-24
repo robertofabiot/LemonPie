@@ -28,7 +28,7 @@ import com.example.lemonpieapp.data.entities.EquipmentType
 import com.example.lemonpieapp.data.entities.Exercise
 import com.example.lemonpieapp.data.entities.LoadType
 import com.example.lemonpieapp.ui.components.Choice
-import com.example.lemonpieapp.ui.components.ConfirmDelete
+import com.example.lemonpieapp.ui.components.Confirm
 import com.example.lemonpieapp.ui.components.IconAction
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.ListRow
@@ -138,7 +138,7 @@ fun ExerciseScreen(onBack: () -> Unit, viewModel: ExerciseViewModel = hiltViewMo
         }
     }
     if (isDeleting && state != null) {
-        ConfirmDelete(
+        Confirm(
             question = "¿Borrar ${state.exercise.name}?",
             detail = "También se quita de tus rutinas. Los entrenamientos que ya hiciste se conservan.",
             onConfirm = { viewModel.delete(onBack) },

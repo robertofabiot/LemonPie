@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.domain.WeightBlock
-import com.example.lemonpieapp.ui.components.ConfirmDelete
+import com.example.lemonpieapp.ui.components.Confirm
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.ListRow
 import com.example.lemonpieapp.ui.components.Page
@@ -149,7 +149,7 @@ fun SetScreen(onBack: () -> Unit, onWorkoutDeleted: () -> Unit, viewModel: SetVi
     }
     val isOnly = state?.isOnly == true
     if (isDeleting) {
-        ConfirmDelete(
+        Confirm(
             question = "¿Borrar esta serie?",
             detail = if (isOnly) "Es la única, así que también se borra el entrenamiento." else "El próximo peso se calcula sin ella.",
             onConfirm = { viewModel.delete(if (isOnly) onWorkoutDeleted else onBack) },

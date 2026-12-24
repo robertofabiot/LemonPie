@@ -44,7 +44,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.data.entities.RoutineExercise
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.domain.describeWeekDays
-import com.example.lemonpieapp.ui.components.ConfirmDelete
+import com.example.lemonpieapp.ui.components.Confirm
 import com.example.lemonpieapp.ui.components.IconAction
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.ListRow
@@ -148,7 +148,7 @@ fun RoutineScreen(onBack: () -> Unit, onAddExercise: () -> Unit, viewModel: Rout
         })
     }
     if (isDeleting && plan != null) {
-        ConfirmDelete(
+        Confirm(
             question = "¿Borrar ${plan.routine.name}?",
             detail = "Los entrenamientos que ya hiciste se conservan.",
             onConfirm = { viewModel.delete(onBack) },

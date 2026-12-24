@@ -246,16 +246,16 @@ fun PromptPage(
     }
 }
 
-/** Confirmación antes de borrar algo que no se puede recuperar. */
+/** Pregunta antes de perder algo que no se puede recuperar. */
 @Composable
-fun ConfirmDelete(question: String, detail: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun Confirm(question: String, detail: String, onConfirm: () -> Unit, onDismiss: () -> Unit, action: String = "Borrar") {
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(horizontal = PageMargin),
         properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(question) },
         text = { Text(detail) },
-        confirmButton = { TextAction("Borrar", { onDismiss(); onConfirm() }, Modifier.padding(horizontal = 12.dp)) },
+        confirmButton = { TextAction(action, { onDismiss(); onConfirm() }, Modifier.padding(horizontal = 12.dp)) },
         dismissButton = { TextAction("Cancelar", onDismiss, Modifier.padding(horizontal = 12.dp), color = SoftInk) }
     )
 }

@@ -50,7 +50,7 @@ import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.ui.backupName
 import com.example.lemonpieapp.ui.components.Choice
-import com.example.lemonpieapp.ui.components.ConfirmDelete
+import com.example.lemonpieapp.ui.components.Confirm
 import com.example.lemonpieapp.ui.components.IconAction
 import com.example.lemonpieapp.ui.components.LemonButton
 import com.example.lemonpieapp.ui.components.LemonIcons
@@ -181,7 +181,7 @@ fun GymScreen(
         }
     }
     if (isDeleting && state != null) {
-        ConfirmDelete(
+        Confirm(
             question = "¿Borrar ${state.gym.name}?",
             detail = "También se borran los pesos que cargaste en él. Tus entrenamientos se conservan.",
             onConfirm = { viewModel.delete(onBack) },
