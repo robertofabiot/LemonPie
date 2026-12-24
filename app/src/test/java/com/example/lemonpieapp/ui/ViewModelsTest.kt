@@ -203,6 +203,47 @@ class ViewModelsTest {
         assertEquals(kg(42.5), workoutViewModel().training().weight)
     }
 
+    /**
+     * Entrena la rutina 1 completa y devuelve el peso con que empezó cada ejercicio.
+     *
+     * @param sets las series de cada ejercicio, como "10@2": diez repeticiones y dos en reserva.
+     * @param chosen los pesos que se eligen la primera vez.
+     */
+    private suspend fun trainRoutine(sets: List<List<String>>, chosen: List<Double> = emptyList()): List<Weight?> {
+        val viewModel = workoutViewModel()
+        return sets.mapIndexed { exercise, results ->
+            if (viewModel.training().mustChooseWeight) viewModel.chooseWeight(kg(chosen[exercise]))
+            val start = viewModel.training().weight
+            results.forEachIndexed { i, result ->
+                val (reps, rir) = result.split("@").map { it.toInt() }
+                viewModel.changeReps(reps - viewModel.training().reps)
+                viewModel.saveSet(rir)
+                if (exercise < sets.lastIndex || i < results.lastIndex) viewModel.rest.await { true }
+                viewModel.endRest()
+            }
+            start
+        }.also { viewModel.state.await { it is WorkoutState.Finished } }
+    }
+
+    @Test
+    fun `cada sesion empieza con los pesos que predice el algoritmo`() = runBlocking {
+        // Press de banca 4 × 10, press militar 3 × 12 y extensión de tríceps 3 × 15.
+        trainRoutine(
+            listOf(listOf("10@2", "10@1", "10@0", "10@0"), listOf("12@0", "12@0", "12@0"), listOf("15@0", "13@0", "12@0")),
+            chosen = listOf(80.0, 40.0, 25.0)
+        )
+        // Con margen +5 %, justo +2,5 % y por poco igual.
+        val second = trainRoutine(
+            listOf(listOf("10@0", "9@0", "8@0", "8@0"), listOf("9@0", "9@0", "8@0"), listOf("15@0", "15@0", "15@0"))
+        )
+        assertEquals(listOf(kg(85.0), kg(42.5), kg(25.0)), second)
+        // Por poco igual, lejos −10 % y justo al siguiente de la polea.
+        val third = trainRoutine(
+            listOf(listOf("10@0", "10@0", "10@0", "10@0"), listOf("12@0", "12@0", "12@0"), listOf("15@0", "15@0", "15@0"))
+        )
+        assertEquals(listOf(kg(85.0), kg(37.5), kg(30.0)), third)
+    }
+
     @Test
     fun `despues de una serie fallida baja al peso anterior y dice por que`() = runBlocking {
         val viewModel = workoutViewModel()
