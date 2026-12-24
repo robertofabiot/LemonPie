@@ -56,6 +56,7 @@ import com.example.lemonpieapp.ui.components.sharedName
 import com.example.lemonpieapp.ui.formatWeight
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
+import com.example.lemonpieapp.ui.viewmodels.HomeState
 import com.example.lemonpieapp.ui.viewmodels.HomeViewModel
 import com.example.lemonpieapp.ui.viewmodels.TodayPlan
 
@@ -81,7 +82,7 @@ fun HomeScreen(
         CompositionLocalProvider(LocalPageScope provides this) {
             when {
                 home == null -> Page(hasTabs = true) {}
-                home.chosen == null -> RoutinePicker(home.routines, home.next, viewModel::choose, onCreateRoutine)
+                home.chosen == null -> RoutinePicker(home, viewModel::choose, onCreateRoutine)
                 else -> ChosenRoutine(home.routines, home.chosen, viewModel::choose, onStart, onOpenRoutine)
             }
         }
@@ -91,8 +92,8 @@ fun HomeScreen(
 private fun homeKey(routine: Routine) = "hoy-${routine.id}"
 
 @Composable
-private fun RoutinePicker(routines: List<Routine>, next: NextRoutine?, onChoose: (Routine) -> Unit, onCreate: () -> Unit) {
-    if (routines.isEmpty()) {
+private fun RoutinePicker(home: HomeState, onChoose: (Routine) -> Unit, onCreate: () -> Unit) {
+    if (home.routines.isEmpty()) {
         Page(hasTabs = true, bottom = { LemonButton("Crear rutina", onCreate) }) {
             TabTitle("Aún no tienes rutinas")
             SoftText("Crea la primera para empezar a entrenar.", Modifier.padding(top = 8.dp))
@@ -100,15 +101,16 @@ private fun RoutinePicker(routines: List<Routine>, next: NextRoutine?, onChoose:
         return
     }
     Page(hasTabs = true) {
-        TabTitle(if (next == null) "¿Qué entrenas hoy?" else "Hoy no toca")
-        if (next != null) SoftText(describeNext(next), Modifier.padding(top = 8.dp))
+        val isFree = home.isDone || home.next != null
+        TabTitle(if (home.isDone) "Listo por hoy" else if (isFree) "Hoy no toca" else "¿Qué entrenas hoy?")
+        home.next?.let { SoftText(describeNext(it), Modifier.padding(top = 8.dp)) }
         LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(top = 16.dp, bottom = PageFade),
             verticalArrangement = Arrangement.Bottom
         ) {
-            if (next != null) item { SoftText("Entrenar igual", Modifier.padding(bottom = 8.dp)) }
-            items(routines, key = { it.id }) { routine ->
+            if (isFree) item { SoftText("Entrenar igual", Modifier.padding(bottom = 8.dp)) }
+            items(home.routines, key = { it.id }) { routine ->
                 ListRow(routine.name, Modifier.animateItem(), sharedKey = homeKey(routine)) { onChoose(routine) }
             }
         }

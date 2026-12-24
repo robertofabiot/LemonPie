@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import java.io.Serializable
 import javax.inject.Inject
 
 /** La rutina que se muestra, con lo que toca en cada ejercicio. */
@@ -32,12 +33,17 @@ data class TodayPlan(
     val isStarted: Boolean
 )
 
+/** La rutina elegida a mano, y cuándo. */
+private data class Choice(val routineId: Int, val at: Long) : Serializable
+
 data class HomeState(
     val routines: List<Routine>,
     /** La rutina elegida a mano o, si no se eligió ninguna, la que quedó a medias o la del día. */
     val chosen: TodayPlan?,
     /** La próxima que toca. Null si ninguna rutina tiene días asignados. */
-    val next: NextRoutine?
+    val next: NextRoutine?,
+    /** Si hoy ya se terminó un entrenamiento. */
+    val isDone: Boolean
 )
 
 @HiltViewModel
@@ -57,24 +63,30 @@ class HomeViewModel @Inject constructor(
     val state: StateFlow<HomeState?> =
         now.flatMapLatest { now ->
             combine(
-                repository.routines, savedState.getStateFlow<Int?>(CHOSEN, null), repository.getSessionsSince(now - RESUME_MILLIS)
-            ) { routines, chosenId, sessions -> home(now, routines, chosenId, sessions) }.flatMapLatest { it }
+                repository.routines,
+                savedState.getStateFlow<Choice?>(CHOICE, null),
+                repository.getSessionsSince(minOf(startOfDay(now), now - RESUME_MILLIS))
+            ) { routines, choice, sessions -> home(now, routines, choice, sessions) }.flatMapLatest { it }
         }.asState(viewModelScope, null)
 
-    private fun home(now: Long, routines: List<Routine>, chosenId: Int?, sessions: List<WorkoutSession>): Flow<HomeState> {
+    private fun home(now: Long, routines: List<Routine>, choice: Choice?, sessions: List<WorkoutSession>): Flow<HomeState> {
         val today = weekDayOf(now)
         val open = sessions.filter { it.canResume(now) }
-        val routine = routines.find { it.id == chosenId }
+        val done = sessions.filter { it.finishedAt != null && it.finishedAt >= startOfDay(now) }
+        fun isDone(routine: Routine, since: Long = 0) = done.any { it.routineId == routine.id && it.finishedAt!! > since }
+
+        // Una rutina terminada deja de mostrarse, salvo que se la vuelva a elegir.
+        val routine = routines.find { it.id == choice?.routineId && !isDone(it, since = choice.at) }
             ?: open.firstNotNullOfOrNull { session -> routines.find { it.id == session.routineId } }
-            ?: routines.find { today.isIn(it.weekDays) }
-        val home = HomeState(routines, null, nextRoutine(routines, today))
+            ?: routines.find { today.isIn(it.weekDays) && !isDone(it) }
+        val home = HomeState(routines, null, nextRoutine(routines, today), isDone = done.isNotEmpty())
         if (routine == null) return flowOf(home)
         val session = open.find { it.routineId == routine.id }
         return repository.getPlan(routine.id, session).map { home.copy(chosen = TodayPlan(routine, it, isStarted = session != null)) }
     }
 
     fun choose(routine: Routine) {
-        savedState[CHOSEN] = routine.id
+        savedState[CHOICE] = Choice(routine.id, System.currentTimeMillis())
     }
 
     /** Al volver a la app: si ya es otro día, muestra lo que toca hoy. */
@@ -83,13 +95,13 @@ class HomeViewModel @Inject constructor(
         val today = startOfDay(now)
         if (today != savedState.get<Long>(DAY)) {
             savedState[DAY] = today
-            savedState[CHOSEN] = null
+            savedState[CHOICE] = null
         }
         this.now.value = now
     }
 
     private companion object {
         const val DAY = "day"
-        const val CHOSEN = "chosenRoutineId"
+        const val CHOICE = "choice"
     }
 }

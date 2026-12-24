@@ -16,6 +16,7 @@ import com.example.lemonpieapp.domain.RESUME_MILLIS
 import com.example.lemonpieapp.domain.SetResult
 import com.example.lemonpieapp.domain.WeekDay
 import com.example.lemonpieapp.domain.Weight
+import com.example.lemonpieapp.domain.weekDayOf
 import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
@@ -165,9 +166,26 @@ class ViewModelsTest {
         assertNull(started.exercises.first().weight)
 
         repository.finishWorkoutSession(1)
+        assertTrue(home.state.await { it.chosen == null }.isDone)
+        // Igual se puede volver a elegir, ya con el peso de la próxima vez.
         home.choose(started.routine)
         val next = home.state.await { it.chosen?.isStarted == false }.chosen!!
         assertEquals(kg(82.5), next.exercises.first().weight)
+    }
+
+    @Test
+    fun `al terminar la rutina del dia no la vuelve a ofrecer`() = runBlocking {
+        val today = weekDayOf(System.currentTimeMillis())
+        val tomorrow = WeekDay.entries[(today.ordinal + 1) % 7]
+        repository.toggleWeekDay(1, today)
+        repository.toggleWeekDay(2, tomorrow)
+        val home = homeViewModel()
+        assertEquals("Empuje", home.state.await { it.chosen != null }.chosen!!.routine.name)
+
+        repository.finishWorkoutSession(repository.createWorkoutSession(1))
+        val done = home.state.await { it.chosen == null }
+        assertTrue(done.isDone)
+        assertEquals("Tirón", done.next!!.routine.name)
     }
 
     @Test
@@ -181,7 +199,8 @@ class ViewModelsTest {
         workout.saveSet(rir = 0)
         workout.training { it.setNumber == 2 }
         repository.finishWorkoutSession(1)
-        val exercises = home.state.await { state -> state.chosen!!.exercises.any { it.weight != null } }.chosen!!.exercises
+        home.choose(repository.routines.first().first())
+        val exercises = home.state.await { state -> state.chosen?.exercises.orEmpty().any { it.weight != null } }.chosen!!.exercises
         assertEquals(listOf(kg(82.5), null, null), exercises.map { it.weight })
     }
 
