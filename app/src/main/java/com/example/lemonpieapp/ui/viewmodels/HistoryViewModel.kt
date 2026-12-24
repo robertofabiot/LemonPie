@@ -89,6 +89,6 @@ class SetViewModel @Inject constructor(private val repository: LemonPieRepositor
         val record = before.change()
         if (record == before.record) return
         _correction.value = before.copy(record = record)
-        viewModelScope.launch { repository.updateSetRecord(record) }
+        viewModelScope.launch { repository.correctSet(record) }
     }
 }

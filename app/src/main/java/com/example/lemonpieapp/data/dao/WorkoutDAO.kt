@@ -15,6 +15,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 @JvmSuppressWildcards
 interface WorkoutDao {
+    /** Hace varios cambios como si fueran uno: o quedan todos o ninguno, y nada se mete en el medio. */
+    @Transaction
+    suspend fun inTransaction(changes: suspend () -> Unit) = changes()
+
     @Insert
     suspend fun insertSession(session: WorkoutSession): Long
 

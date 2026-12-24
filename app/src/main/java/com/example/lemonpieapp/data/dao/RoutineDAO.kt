@@ -72,6 +72,20 @@ interface RoutineDao {
     @Query("UPDATE routine_exercises SET targetReps = :reps WHERE routineId = :routineId AND exerciseId = :exerciseId")
     suspend fun setTargetReps(routineId: Int, exerciseId: Int, reps: Int): Int
 
+    /** Corrige el objetivo que dejó una sesión, salvo que se haya cambiado a mano o haya habido otra después. */
+    @Query(
+        """
+        UPDATE routine_exercises SET targetReps = :after
+        WHERE exerciseId = :exerciseId AND targetReps = :before
+        AND routineId = (SELECT routineId FROM workout_sessions WHERE id = :sessionId)
+        AND NOT EXISTS (
+            SELECT 1 FROM set_records s JOIN workout_sessions ws ON ws.id = s.sessionId
+            WHERE s.exerciseId = :exerciseId AND ws.id > :sessionId AND ws.routineId = routine_exercises.routineId
+        )
+        """
+    )
+    suspend fun correctTargetReps(sessionId: Int, exerciseId: Int, before: Int, after: Int): Int
+
     @Query("UPDATE routine_exercises SET orderIndex = :orderIndex WHERE id = :id")
     suspend fun setOrderIndex(id: Int, orderIndex: Int): Int
 
