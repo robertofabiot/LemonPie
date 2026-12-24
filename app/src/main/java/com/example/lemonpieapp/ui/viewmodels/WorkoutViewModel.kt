@@ -3,9 +3,9 @@ package com.example.lemonpieapp.ui.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.lemonpieapp.data.entities.RoutineExercise
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
+import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,11 +57,13 @@ class WorkoutViewModel @Inject constructor(
 
             val newSet = SetRecord(
                 sessionId = currentSessionId,
-                routineExerciseId = exerciseToSave.routineExercise.id,
+                exerciseId = exerciseToSave.exercise.id,
                 setNumber = setNum,
+                targetReps = exerciseToSave.routineExercise.targetReps,
                 weightUsed = weight,
+                unit = WeightUnit.KG, // La pantalla todavía registra solo en kg
                 repsCompleted = reps,
-                hitFailure = (rir == 0)
+                rir = rir
             )
             repository.insertSetRecord(newSet)
 
@@ -76,6 +78,7 @@ class WorkoutViewModel @Inject constructor(
                     _currentExercise.value = workoutExercises[currentExerciseIndex]
                     _currentSetNumber.value = 1 // Reiniciamos el contador a la serie 1
                 } else {
+                    repository.finishWorkoutSession(currentSessionId)
                     _currentExercise.value = null
                 }
             }

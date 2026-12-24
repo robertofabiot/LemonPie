@@ -8,5 +8,5 @@ data class GymProfile(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
     val isActive: Boolean = false,
-    val unitSystem: String = "HYBRID" // "LB", "KG", "HYBRID"
+    val unitSystem: UnitSystem = UnitSystem.HYBRID
 )

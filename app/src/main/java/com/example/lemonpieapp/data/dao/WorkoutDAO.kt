@@ -12,14 +12,12 @@ interface WorkoutDao {
     @Insert
     suspend fun insertSession(session: WorkoutSession): Long
 
+    @Query("UPDATE workout_sessions SET finishedAt = :finishedAt WHERE id = :sessionId")
+    suspend fun finishSession(sessionId: Int, finishedAt: Long): Int
+
     @Insert
     suspend fun insertSetRecord(setRecord: SetRecord): Long
 
-    // Esta es una consulta de preparación para el algoritmo al fallo:
-    // Busca todas las series que se hicieron de un ejercicio en una sesión específica.
-    @Query("SELECT * FROM set_records WHERE sessionId = :sessionId AND routineExerciseId = :exerciseId")
+    @Query("SELECT * FROM set_records WHERE sessionId = :sessionId AND exerciseId = :exerciseId ORDER BY setNumber")
     suspend fun getSetsForExerciseInSession(sessionId: Int, exerciseId: Int): List<SetRecord>
-
-    @Insert
-    suspend fun insertWorkoutSession(session: WorkoutSession): Long
 }

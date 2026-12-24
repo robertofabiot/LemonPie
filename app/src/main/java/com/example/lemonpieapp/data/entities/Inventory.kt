@@ -5,6 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/** Un peso que existe en un gimnasio. No guarda cantidades: se asume que hay suficientes. */
 @Entity(
     tableName = "inventory",
     foreignKeys = [
@@ -13,13 +14,13 @@ import androidx.room.PrimaryKey
     ],
     indices = [
         Index(value = ["equipmentTypeId"]),
-        Index(value = ["gymProfileId"])
+        Index(value = ["gymProfileId", "equipmentTypeId", "weightValue", "unit"], unique = true)
     ]
 )
 data class Inventory(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val gymProfileId: Int,
     val equipmentTypeId: Int,
-    val weightValue: Float,
-    val unit: String = "kg"
+    val weightValue: Double,
+    val unit: WeightUnit = WeightUnit.KG
 )

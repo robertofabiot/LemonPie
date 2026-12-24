@@ -5,12 +5,20 @@ import androidx.lifecycle.viewModelScope
 import com.example.lemonpieapp.data.entities.EquipmentType
 import com.example.lemonpieapp.data.entities.GymProfile
 import com.example.lemonpieapp.data.entities.Inventory
+import com.example.lemonpieapp.data.entities.LoadType
+import com.example.lemonpieapp.data.entities.UnitSystem
+import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -19,73 +27,48 @@ class ConfigViewModel @Inject constructor(
     private val repository: LemonPieRepository
 ) : ViewModel() {
 
-    private val _gymProfiles = MutableStateFlow<List<GymProfile>>(emptyList())
-    val gymProfiles: StateFlow<List<GymProfile>> = _gymProfiles.asStateFlow()
+    val gymProfiles: StateFlow<List<GymProfile>> =
+        repository.getAllGymProfiles().asState(emptyList())
 
-    private val _activeProfile = MutableStateFlow<GymProfile?>(null)
-    val activeProfile: StateFlow<GymProfile?> = _activeProfile.asStateFlow()
+    val activeProfile: StateFlow<GymProfile?> =
+        gymProfiles.map { profiles -> profiles.find { it.isActive } }.asState(null)
 
-    private val _inventoryList = MutableStateFlow<List<Inventory>>(emptyList())
-    val inventoryList: StateFlow<List<Inventory>> = _inventoryList.asStateFlow()
+    // flatMapLatest deja de leer el gimnasio anterior apenas cambia el activo.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val inventoryList: StateFlow<List<Inventory>> =
+        activeProfile
+            .map { it?.id }
+            .distinctUntilChanged()
+            .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else repository.getInventoryForProfile(id) }
+            .asState(emptyList())
 
-    private val _equipmentTypes = MutableStateFlow<List<EquipmentType>>(emptyList())
-    val equipmentTypes: StateFlow<List<EquipmentType>> = _equipmentTypes.asStateFlow()
+    val equipmentTypes: StateFlow<List<EquipmentType>> =
+        repository.equipmentTypes.asState(emptyList())
 
-    init {
-        viewModelScope.launch {
-            repository.getAllGymProfiles().collectLatest { profiles ->
-                _gymProfiles.value = profiles
-                val active = profiles.find { it.isActive }
-                _activeProfile.value = active
-
-                active?.let { loadInventoryForProfile(it.id) }
-            }
-        }
-        viewModelScope.launch {
-            repository.equipmentTypes.collectLatest { types ->
-                _equipmentTypes.value = types
-            }
-        }
+    fun addGymProfile(name: String, unitSystem: UnitSystem) {
+        if (name.isBlank()) return
+        viewModelScope.launch { repository.createGymProfile(name.trim(), unitSystem) }
     }
 
-    private fun loadInventoryForProfile(profileId: Int) {
-        viewModelScope.launch {
-            repository.getInventoryForProfile(profileId).collectLatest {
-                _inventoryList.value = it
-            }
-        }
-    }
-
-    fun addGymProfile(name: String, unitSystem: String = "HYBRID") {
-        viewModelScope.launch {
-            repository.createGymProfile(name, unitSystem)
-        }
-    }
-    
     fun addEquipmentType(name: String, acceptsPlates: Boolean) {
-        viewModelScope.launch {
-            repository.addEquipmentType(name, acceptsPlates)
-        }
+        val loadType = if (acceptsPlates) LoadType.PLATE_LOADED else LoadType.DIRECT
+        viewModelScope.launch { repository.addEquipmentType(name.trim(), loadType) }
     }
 
     fun setActiveProfile(profileId: Int) {
-        viewModelScope.launch {
-            repository.setActiveProfile(profileId)
-        }
-    }
-    
-    fun deleteGymProfile(profile: GymProfile) {
-        viewModelScope.launch {
-            repository.deleteGymProfile(profile)
-        }
+        viewModelScope.launch { repository.setActiveProfile(profileId) }
     }
 
-    fun addInventory(equipmentTypeId: Int, weightValue: Float, unit: String) {
-        val currentProfileId = _activeProfile.value?.id ?: return
+    fun deleteGymProfile(profile: GymProfile) {
+        viewModelScope.launch { repository.deleteGymProfile(profile) }
+    }
+
+    fun addInventory(equipmentTypeId: Int, weightValue: Double, unit: WeightUnit) {
+        val profileId = activeProfile.value?.id ?: return
         viewModelScope.launch {
             repository.addInventory(
                 Inventory(
-                    gymProfileId = currentProfileId,
+                    gymProfileId = profileId,
                     equipmentTypeId = equipmentTypeId,
                     weightValue = weightValue,
                     unit = unit
@@ -95,8 +78,9 @@ class ConfigViewModel @Inject constructor(
     }
 
     fun deleteInventory(inventory: Inventory) {
-        viewModelScope.launch {
-            repository.deleteInventory(inventory)
-        }
+        viewModelScope.launch { repository.deleteInventory(inventory) }
     }
+
+    private fun <T> Flow<T>.asState(initial: T): StateFlow<T> =
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
 }

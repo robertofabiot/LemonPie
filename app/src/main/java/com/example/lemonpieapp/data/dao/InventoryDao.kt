@@ -5,7 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Update
+import androidx.room.Transaction
 import com.example.lemonpieapp.data.entities.GymProfile
 import com.example.lemonpieapp.data.entities.Inventory
 import kotlinx.coroutines.flow.Flow
@@ -20,26 +20,39 @@ interface InventoryDao {
     @Query("SELECT * FROM gym_profiles WHERE isActive = 1 LIMIT 1")
     suspend fun getActiveGymProfile(): GymProfile?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertGymProfile(profile: GymProfile): Long
-
-    @Update
-    suspend fun updateGymProfile(profile: GymProfile): Int
 
     @Delete
     suspend fun deleteGymProfile(profile: GymProfile): Int
 
-    @Query("UPDATE gym_profiles SET isActive = 0")
-    suspend fun deactivateAllProfiles(): Int
+    @Query("UPDATE gym_profiles SET isActive = (id = :profileId)")
+    suspend fun setActiveProfile(profileId: Int): Int
 
-    @Query("UPDATE gym_profiles SET isActive = 1 WHERE id = :profileId")
-    suspend fun activateProfile(profileId: Int): Int
+    @Query("SELECT id FROM gym_profiles ORDER BY id LIMIT 1")
+    suspend fun getFirstProfileId(): Int?
+
+    /** El primer gimnasio que se crea queda activo. */
+    @Transaction
+    suspend fun createProfile(profile: GymProfile) {
+        insertGymProfile(profile.copy(isActive = getActiveGymProfile() == null))
+    }
+
+    /** Si se borra el gimnasio activo, pasa a estarlo el más antiguo de los que quedan. */
+    @Transaction
+    suspend fun deleteProfile(profile: GymProfile) {
+        deleteGymProfile(profile)
+        if (getActiveGymProfile() == null) {
+            getFirstProfileId()?.let { setActiveProfile(it) }
+        }
+    }
 
     // Inventory
     @Query("SELECT * FROM inventory WHERE gymProfileId = :gymProfileId")
     fun getInventoryForProfile(gymProfileId: Int): Flow<List<Inventory>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    /** Un peso repetido se ignora: el inventario solo dice qué pesos existen. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertInventory(inventory: Inventory): Long
 
     @Delete

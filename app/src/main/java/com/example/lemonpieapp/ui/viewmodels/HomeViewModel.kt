@@ -24,12 +24,7 @@ class HomeViewModel @Inject constructor(
 
     private fun loadRoutines() {
         viewModelScope.launch {
-            var dbRoutines = repository.getAllRoutines()
-            if (dbRoutines.isEmpty()) {
-                repository.seedDatabase()
-                dbRoutines = repository.getAllRoutines()
-            }
-            _routines.value = dbRoutines
+            _routines.value = repository.getRoutines()
         }
     }
 
@@ -43,8 +38,8 @@ class HomeViewModel @Inject constructor(
 
     fun deleteRoutine(routine: Routine) {
         viewModelScope.launch {
-            repository.deleteRoutine(routine)
-            loadRoutines() //
+            repository.removeRoutine(routine)
+            loadRoutines()
         }
     }
 }
