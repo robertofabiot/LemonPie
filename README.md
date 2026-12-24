@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versi%C3%B3n-1.0-F2C230" alt="Versión 1.0">
+  <img src="https://img.shields.io/badge/versi%C3%B3n-1.0%20beta-F2C230" alt="Versión 1.0 beta">
   <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 o superior">
   <img src="https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.1">
   <img src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
@@ -44,9 +44,9 @@ La primera vez que haces un ejercicio, el peso lo eliges tú. Los que se hacen s
 
 ## Descargar
 
-Funciona en Android 7.0 o superior.
+Funciona en Android 7.0 o superior. Por ahora es una beta: ya hace todo lo que describe esta página, pero falta usarla en entrenamientos reales.
 
-1. Baja el APK de la [última versión](https://github.com/robertofabiot/LemonPie/releases/latest).
+1. Baja el APK de la versión más reciente en [Releases](https://github.com/robertofabiot/LemonPie/releases).
 2. Ábrelo en el teléfono. La primera vez, Android pide permiso para instalar apps desde ese origen.
 
 Las versiones siguientes se instalan encima y conservan tus datos.
