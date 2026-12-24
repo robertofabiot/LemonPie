@@ -109,9 +109,10 @@ class WorkoutViewModel @Inject constructor(
                 )
             }
             position++
-            if (position < plan.size) startRest() else repository.finishWorkoutSession(sessionId)
+            if (position == plan.size) repository.finishWorkoutSession(sessionId)
             showCurrentSet()
             isSaving = false
+            if (position < plan.size) startRest()
         }
     }
 
