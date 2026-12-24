@@ -215,7 +215,7 @@ fun WeightsScreen(equipmentTypeId: Int, onBack: () -> Unit, onAdd: () -> Unit, v
                 } else {
                     SoftText("Quitaste ${formatWeight(last.weightValue)} ${last.unit.label}.")
                     TextAction("Deshacer", {
-                        viewModel.addWeight(last.equipmentTypeId, last.weightValue, last.unit)
+                        removed?.let { viewModel.addWeight(it.equipmentTypeId, it.weightValue, it.unit) }
                         removed = null
                     })
                 }

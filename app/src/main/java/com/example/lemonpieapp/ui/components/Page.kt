@@ -28,7 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -180,18 +183,26 @@ fun PromptPage(
     options: @Composable ColumnScope.() -> Unit = {}
 ) {
     val focus = remember { FocusRequester() }
+    // Un doble toque, o el botón y el teclado a la vez, no crean dos.
+    var isConfirmed by remember { mutableStateOf(false) }
+    val confirmOnce = {
+        if (isValid && !isConfirmed) {
+            isConfirmed = true
+            onConfirm()
+        }
+    }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Page(
         navigation = LemonIcons.Close,
         navigationLabel = "Cancelar",
         onNavigation = onBack,
-        bottom = { LemonButton(confirm, onConfirm, enabled = isValid) }
+        bottom = { LemonButton(confirm, confirmOnce, enabled = isValid) }
     ) {
         PlainField(
             value, onValueChange, placeholder,
             Modifier.fillMaxWidth().padding(top = 14.dp).focusRequester(focus),
-            style, placeholder, keyboardType
-        ) { if (isValid) onConfirm() }
+            style, placeholder, keyboardType, confirmOnce
+        )
         options()
     }
 }
