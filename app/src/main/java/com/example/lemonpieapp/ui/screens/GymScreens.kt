@@ -1,5 +1,7 @@
 package com.example.lemonpieapp.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +34,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -42,6 +48,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.data.entities.Inventory
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
+import com.example.lemonpieapp.ui.backupName
 import com.example.lemonpieapp.ui.components.Choice
 import com.example.lemonpieapp.ui.components.ConfirmDelete
 import com.example.lemonpieapp.ui.components.IconAction
@@ -66,6 +73,7 @@ import com.example.lemonpieapp.ui.formatWeight
 import com.example.lemonpieapp.ui.parseWeight
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
+import com.example.lemonpieapp.ui.viewmodels.BackupViewModel
 import com.example.lemonpieapp.ui.viewmodels.Equipment
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
 import com.example.lemonpieapp.ui.viewmodels.SettingsViewModel
@@ -76,9 +84,20 @@ private fun gymKey(id: Int) = "gimnasio-$id"
 private fun equipmentKey(id: Int) = "equipo-$id"
 
 @Composable
-fun SettingsScreen(onOpenGym: (Int) -> Unit, onCreateGym: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onOpenGym: (Int) -> Unit,
+    onCreateGym: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    backup: BackupViewModel = hiltViewModel()
+) {
     val gyms by viewModel.gyms.collectAsState()
     val rest by viewModel.restSeconds.collectAsState()
+    val notice by backup.notice.collectAsState()
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { file ->
+        if (file != null) backup.export(file)
+    }
+    DisposableEffect(backup) { onDispose(backup::clearNotice) }
+
     Page(hasTabs = true) {
         TabTitle("Ajustes")
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -93,8 +112,21 @@ fun SettingsScreen(onOpenGym: (Int) -> Unit, onCreateGym: () -> Unit, viewModel:
             items(gyms.orEmpty(), key = { it.id }) { gym ->
                 ListRow(gym.name, Modifier.animateItem(), if (gym.isActive) "En uso" else "", gymKey(gym.id)) { onOpenGym(gym.id) }
             }
+            item("exportar") { ListRow("Exportar datos", Modifier.animateItem().padding(top = 32.dp)) { export.launch(backupName()) } }
+            item("aviso") { BackupNotice(notice) }
         }
     }
+}
+
+/** Cómo salió la última copia. Un lector de pantalla lo lee al aparecer. */
+@Composable
+private fun BackupNotice(notice: String?) {
+    AnimatedContent(
+        notice,
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        transitionSpec = { fadeIn(Motion.page()) togetherWith fadeOut(Motion.quick()) },
+        label = "aviso"
+    ) { if (it != null) SoftText(it, Modifier.padding(top = 8.dp)) }
 }
 
 @Composable

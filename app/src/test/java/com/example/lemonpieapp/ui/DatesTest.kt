@@ -16,5 +16,6 @@ class DatesTest {
         assertEquals("Miércoles 30 de diciembre de 2026", formatDate(at(2026, 12, 30), now))
         assertEquals("Enero", formatMonth(now, now))
         assertEquals("Diciembre de 2026", formatMonth(at(2026, 12, 30), now))
+        assertEquals("LemonPie 2027-01-08.json", backupName(now))
     }
 }

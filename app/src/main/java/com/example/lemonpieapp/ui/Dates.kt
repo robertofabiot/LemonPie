@@ -19,6 +19,9 @@ private fun yearIfOther(millis: Long, now: Long) = if (yearOf(millis) == yearOf(
 
 private fun yearOf(millis: Long) = Calendar.getInstance().run { timeInMillis = millis; get(Calendar.YEAR) }
 
+/** El nombre que se propone para un respaldo. Con la fecha así, los archivos se ordenan solos. */
+fun backupName(now: Long = System.currentTimeMillis()): String = "LemonPie ${SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(now))}.json"
+
 /** Siempre en español, como el resto de la app, aunque el teléfono esté en otro idioma. */
 private fun format(pattern: String, millis: Long): String =
     SimpleDateFormat(pattern, Locale.forLanguageTag("es")).format(Date(millis)).replaceFirstChar { it.uppercase() }
