@@ -37,6 +37,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Se instala como otra app, para no tocar los datos de la publicada.
+            applicationIdSuffix = ".prueba"
+        }
         release {
             // Sin la clave, el APK sale sin firmar y Android no lo instala.
             signingConfig = signingConfigs.findByName("release")
