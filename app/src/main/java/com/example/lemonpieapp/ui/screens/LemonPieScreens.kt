@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -18,11 +19,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
+import com.example.lemonpieapp.data.entities.LoadType
+import com.example.lemonpieapp.data.entities.UnitSystem
+import com.example.lemonpieapp.data.entities.WeightUnit
+import com.example.lemonpieapp.ui.parseWeight
 
 @Composable
 fun HomeScreen(
@@ -73,6 +78,14 @@ fun HomeScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
+            }
+
+            if (routines.isEmpty()) {
+                Text(
+                    text = "Aún no hay rutinas. Toca + para crear una.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
             }
 
             LazyColumn(
@@ -319,7 +332,7 @@ fun WorkoutScreen(
                 label = "Repeticiones en Reserva (RIR)",
                 value = currentRir.toString(),
                 onDecrease = { if (currentRir > 0) currentRir -= 1 },
-                onIncrease = { currentRir += 1 }
+                onIncrease = { if (currentRir < 3) currentRir += 1 } // 3 significa 3 o más
             )
 
             Spacer(modifier = Modifier.weight(1f))
@@ -416,7 +429,7 @@ fun ConfigScreen(
 
     var showAddProfileDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var newProfileName by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-    var newProfileUnitSystem by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("HYBRID") }
+    var newProfileUnitSystem by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(UnitSystem.HYBRID) }
 
     var showAddInventoryDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var weightValue by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
@@ -426,11 +439,13 @@ fun ConfigScreen(
     var newCategoryAcceptsPlates by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     
     // Si el perfil es LB o KG, forzamos la unidad. Si es HYBRID, por defecto a kg.
-    val defaultUnit = if (activeProfile?.unitSystem == "LB") "lb" else if (activeProfile?.unitSystem == "KG") "kg" else "kg"
+    val defaultUnit = if (activeProfile?.unitSystem == UnitSystem.LB) WeightUnit.LB else WeightUnit.KG
     var unit by androidx.compose.runtime.remember(activeProfile) { androidx.compose.runtime.mutableStateOf(defaultUnit) }
     
-    var selectedEquipmentTypeId by androidx.compose.runtime.remember(equipmentTypes) { 
-        androidx.compose.runtime.mutableStateOf(equipmentTypes.firstOrNull()?.id ?: 1) 
+    // Los equipos sin peso no llevan inventario.
+    val weightedTypes = equipmentTypes.filter { it.loadType != LoadType.BODYWEIGHT }
+    var selectedEquipmentTypeId by androidx.compose.runtime.remember(equipmentTypes) {
+        androidx.compose.runtime.mutableStateOf(weightedTypes.firstOrNull()?.id)
     }
 
     Column(
@@ -447,7 +462,7 @@ fun ConfigScreen(
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        Text("Perfil Activo: ${activeProfile?.name ?: "Ninguno"} (${activeProfile?.unitSystem ?: ""})")
+        Text("Perfil Activo: ${activeProfile?.let { "${it.name} (${it.unitSystem})" } ?: "Ninguno"}")
         
         Spacer(modifier = Modifier.height(16.dp))
         
@@ -509,7 +524,7 @@ fun ConfigScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("${item.weightValue} ${item.unit}")
+                        Text("${item.weightValue} ${item.unit.label}")
                         IconButton(onClick = { viewModel.deleteInventory(item) }) {
                             androidx.compose.material3.Icon(
                                 imageVector = Icons.Default.Delete,
@@ -550,24 +565,27 @@ fun ConfigScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("Sistema de Unidades:")
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = newProfileUnitSystem == "HYBRID", onClick = { newProfileUnitSystem = "HYBRID" })
+                        RadioButton(selected = newProfileUnitSystem == UnitSystem.HYBRID, onClick = { newProfileUnitSystem = UnitSystem.HYBRID })
                         Text("Híbrido")
                         Spacer(modifier = Modifier.width(8.dp))
-                        RadioButton(selected = newProfileUnitSystem == "KG", onClick = { newProfileUnitSystem = "KG" })
+                        RadioButton(selected = newProfileUnitSystem == UnitSystem.KG, onClick = { newProfileUnitSystem = UnitSystem.KG })
                         Text("KG")
                         Spacer(modifier = Modifier.width(8.dp))
-                        RadioButton(selected = newProfileUnitSystem == "LB", onClick = { newProfileUnitSystem = "LB" })
+                        RadioButton(selected = newProfileUnitSystem == UnitSystem.LB, onClick = { newProfileUnitSystem = UnitSystem.LB })
                         Text("LB")
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.addGymProfile(newProfileName, newProfileUnitSystem)
-                    newProfileName = ""
-                    newProfileUnitSystem = "HYBRID"
-                    showAddProfileDialog = false
-                }) { Text("Crear") }
+                TextButton(
+                    enabled = newProfileName.isNotBlank(),
+                    onClick = {
+                        viewModel.addGymProfile(newProfileName, newProfileUnitSystem)
+                        newProfileName = ""
+                        newProfileUnitSystem = UnitSystem.HYBRID
+                        showAddProfileDialog = false
+                    }
+                ) { Text("Crear") }
             },
             dismissButton = {
                 TextButton(onClick = { showAddProfileDialog = false }) { Text("Cancelar") }
@@ -576,6 +594,8 @@ fun ConfigScreen(
     }
 
     if (showAddInventoryDialog) {
+        val parsedWeight = parseWeight(weightValue)
+        val equipmentTypeId = selectedEquipmentTypeId
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showAddInventoryDialog = false },
             title = { Text("Agregar Equipo") },
@@ -585,7 +605,7 @@ fun ConfigScreen(
                     Text("Categoría:")
                     // Para simplificar, usamos botones de radio si hay pocos tipos, o un Column de botones
                     LazyColumn(modifier = Modifier.heightIn(max = 100.dp)) {
-                        items(equipmentTypes) { type ->
+                        items(weightedTypes) { type ->
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { selectedEquipmentTypeId = type.id }) {
                                 RadioButton(selected = selectedEquipmentTypeId == type.id, onClick = { selectedEquipmentTypeId = type.id })
                                 Text(type.name)
@@ -598,31 +618,38 @@ fun ConfigScreen(
                     androidx.compose.material3.OutlinedTextField(
                         value = weightValue,
                         onValueChange = { weightValue = it },
-                        label = { Text("Peso (ej. 20.5)") },
+                        label = { Text("Peso (ej. 20,5)") },
+                        isError = weightValue.isNotBlank() && parsedWeight == null,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
                     
-                    if (activeProfile?.unitSystem == "HYBRID") {
+                    if (activeProfile?.unitSystem == UnitSystem.HYBRID) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = unit == "kg", onClick = { unit = "kg" })
+                            RadioButton(selected = unit == WeightUnit.KG, onClick = { unit = WeightUnit.KG })
                             Text("kg")
                             Spacer(modifier = Modifier.width(8.dp))
-                            RadioButton(selected = unit == "lb", onClick = { unit = "lb" })
+                            RadioButton(selected = unit == WeightUnit.LB, onClick = { unit = WeightUnit.LB })
                             Text("lb")
                         }
                     } else {
                         // Display the fixed unit for info
-                        Text("Unidad: $unit", modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.secondary)
+                        Text("Unidad: ${unit.label}", modifier = Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.secondary)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val weight = weightValue.toFloatOrNull() ?: 0f
-                    viewModel.addInventory(selectedEquipmentTypeId, weight, unit)
-                    weightValue = ""
-                    showAddInventoryDialog = false
-                }) { Text("Agregar") }
+                TextButton(
+                    enabled = parsedWeight != null && equipmentTypeId != null,
+                    onClick = {
+                        if (parsedWeight != null && equipmentTypeId != null) {
+                            viewModel.addInventory(equipmentTypeId, parsedWeight, unit)
+                            weightValue = ""
+                            showAddInventoryDialog = false
+                        }
+                    }
+                ) { Text("Agregar") }
             },
             dismissButton = {
                 TextButton(onClick = { showAddInventoryDialog = false }) { Text("Cancelar") }

@@ -20,5 +20,8 @@ import androidx.room.PrimaryKey
 data class Exercise(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
-    val equipmentTypeId: Int
+    val equipmentTypeId: Int,
+    /** En un ejercicio unilateral se anotan las repeticiones del lado que hizo menos. */
+    val isUnilateral: Boolean = false,
+    val isArchived: Boolean = false
 )
