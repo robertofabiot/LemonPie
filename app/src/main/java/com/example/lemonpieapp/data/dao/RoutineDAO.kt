@@ -1,6 +1,7 @@
 package com.example.lemonpieapp.data.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
@@ -36,8 +37,30 @@ interface RoutineDao {
     suspend fun getRoutineById(routineId: Int): Routine?
 
     @Transaction
-    @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId ORDER BY orderIndex ASC")
+    @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId ORDER BY orderIndex, id")
     fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>>
+
+    @Query("SELECT COALESCE(MAX(orderIndex), 0) FROM routine_exercises WHERE routineId = :routineId")
+    suspend fun getLastOrderIndex(routineId: Int): Int
+
+    /** Agrega el ejercicio al final de la rutina. */
+    @Transaction
+    suspend fun addExercise(routineId: Int, exerciseId: Int, sets: Int, reps: Int) {
+        val order = getLastOrderIndex(routineId) + 1
+        insertRoutineExercise(
+            RoutineExercise(routineId = routineId, exerciseId = exerciseId, targetSets = sets, targetReps = reps, orderIndex = order)
+        )
+    }
+
+    @Delete
+    suspend fun deleteRoutineExercise(routineExercise: RoutineExercise): Int
+
+    @Query("UPDATE routine_exercises SET orderIndex = :orderIndex WHERE id = :id")
+    suspend fun setOrderIndex(id: Int, orderIndex: Int): Int
+
+    /** Deja los ejercicios de una rutina en el orden de [ids]. */
+    @Transaction
+    suspend fun reorderExercises(ids: List<Int>) = ids.forEachIndexed { index, id -> setOrderIndex(id, index + 1) }
 
     // --- Ejercicios ---
     @Query("SELECT * FROM exercises WHERE isArchived = 0")

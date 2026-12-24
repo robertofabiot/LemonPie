@@ -140,6 +140,22 @@ class DatabaseTest {
     private suspend fun planned(routineId: Int = 1) = repository.getExercisesWithDetailsForRoutine(routineId).first()
 
     @Test
+    fun `un ejercicio se agrega al final, se reordena y vuelve a su lugar al deshacer`() = runBlocking {
+        val id = repository.createExercise("Fondos", equipmentTypeId = 6, isUnilateral = false)
+        repository.addExerciseToRoutine(1, id)
+        assertEquals(listOf("Press de banca", "Press militar", "Extensión de tríceps", "Fondos"), planned().map { it.exercise.name })
+
+        repository.reorderExercises(planned().map { it.routineExercise.id }.reversed())
+        val reversed = planned()
+        assertEquals(listOf("Fondos", "Extensión de tríceps", "Press militar", "Press de banca"), reversed.map { it.exercise.name })
+
+        repository.removeFromRoutine(reversed[1].routineExercise)
+        assertEquals(3, planned().size)
+        repository.restoreToRoutine(reversed[1].routineExercise)
+        assertEquals(reversed, planned())
+    }
+
+    @Test
     fun `borrar un ejercicio lo quita de las rutinas y archiva solo si tiene historial`() = runBlocking {
         val sessionId = repository.createWorkoutSession(routineId = 1)
         registerSet(sessionId, exerciseId = 1)

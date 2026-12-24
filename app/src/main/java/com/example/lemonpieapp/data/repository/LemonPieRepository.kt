@@ -9,6 +9,7 @@ import com.example.lemonpieapp.data.entities.GymProfile
 import com.example.lemonpieapp.data.entities.Inventory
 import com.example.lemonpieapp.data.entities.LoadType
 import com.example.lemonpieapp.data.entities.Routine
+import com.example.lemonpieapp.data.entities.RoutineExercise
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
@@ -33,6 +34,20 @@ class LemonPieRepository @Inject constructor(
 
     fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>> =
         routineDao.getExercisesWithDetailsForRoutine(routineId)
+
+    suspend fun addExerciseToRoutine(routineId: Int, exerciseId: Int) =
+        routineDao.addExercise(routineId, exerciseId, DEFAULT_SETS, DEFAULT_REPS)
+
+    suspend fun removeFromRoutine(routineExercise: RoutineExercise) {
+        routineDao.deleteRoutineExercise(routineExercise)
+    }
+
+    /** Devuelve un ejercicio recién quitado a su lugar, con sus series y repeticiones. */
+    suspend fun restoreToRoutine(routineExercise: RoutineExercise) {
+        routineDao.insertRoutineExercise(routineExercise)
+    }
+
+    suspend fun reorderExercises(routineExerciseIds: List<Int>) = routineDao.reorderExercises(routineExerciseIds)
 
     // --- Ejercicios ---
     val exercises: Flow<List<Exercise>> = routineDao.getActiveExercises()
@@ -114,5 +129,10 @@ class LemonPieRepository @Inject constructor(
 
     suspend fun addEquipmentType(name: String, loadType: LoadType) {
         routineDao.insertEquipmentType(EquipmentType(name = name, loadType = loadType))
+    }
+
+    private companion object {
+        const val DEFAULT_SETS = 3
+        const val DEFAULT_REPS = 10
     }
 }
