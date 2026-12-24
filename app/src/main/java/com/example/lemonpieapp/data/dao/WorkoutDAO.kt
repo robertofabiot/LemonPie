@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.example.lemonpieapp.data.entities.LastSet
+import com.example.lemonpieapp.data.entities.PastWorkout
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WorkoutSession
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,15 @@ interface WorkoutDao {
     /** Las sesiones empezadas desde [since], de la más nueva a la más vieja. */
     @Query("SELECT * FROM workout_sessions WHERE startedAt >= :since ORDER BY id DESC")
     fun getSessionsSince(since: Long): Flow<List<WorkoutSession>>
+
+    /** Los entrenamientos con alguna serie, del más nuevo al más viejo. También los de rutinas archivadas. */
+    @Query(
+        """
+        SELECT ws.id, r.name AS routineName, ws.startedAt FROM workout_sessions ws JOIN routines r ON r.id = ws.routineId
+        WHERE ws.id IN (SELECT sessionId FROM set_records) ORDER BY ws.id DESC
+        """
+    )
+    fun getPastWorkouts(): Flow<List<PastWorkout>>
 
     @Query("SELECT * FROM set_records WHERE sessionId = :sessionId ORDER BY id")
     suspend fun getSets(sessionId: Int): List<SetRecord>

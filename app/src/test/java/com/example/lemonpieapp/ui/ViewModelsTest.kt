@@ -24,6 +24,7 @@ import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
+import com.example.lemonpieapp.ui.viewmodels.HistoryViewModel
 import com.example.lemonpieapp.ui.viewmodels.HomeViewModel
 import com.example.lemonpieapp.ui.viewmodels.RoutineViewModel
 import com.example.lemonpieapp.ui.viewmodels.WorkoutState
@@ -571,5 +572,26 @@ class ViewModelsTest {
         val state = viewModel.state.await { it.exercise.isUnilateral && it.exercise.equipmentTypeId == 3 }
         assertEquals("Banca plana", state.exercise.name)
         assertTrue(state.equipment.none { it.loadType == LoadType.PLATES })
+    }
+
+    // --- Historial ---
+
+    @Test
+    fun `el historial separa los entrenamientos por mes`() = runBlocking {
+        val now = System.currentTimeMillis()
+        val lastYear = Calendar.getInstance().run { timeInMillis = now; add(Calendar.YEAR, -1); timeInMillis }
+        listOf(lastYear, now, now).forEach { startedAt ->
+            val session = db.workoutDao().insertSession(WorkoutSession(routineId = 1, gymProfileId = 1, startedAt = startedAt)).toInt()
+            repository.insertSetRecord(
+                SetRecord(
+                    sessionId = session, exerciseId = 1, setNumber = 1, targetReps = 10,
+                    weightUsed = 60.0, unit = WeightUnit.KG, repsCompleted = 10, rir = 0
+                )
+            )
+        }
+
+        val months = HistoryViewModel(repository).months.await { it.isNotEmpty() }
+        assertEquals(listOf(formatMonth(now), formatMonth(lastYear)), months.keys.toList())
+        assertEquals(listOf(2, 1), months.values.map { it.size })
     }
 }

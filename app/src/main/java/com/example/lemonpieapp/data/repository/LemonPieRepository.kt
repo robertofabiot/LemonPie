@@ -8,6 +8,7 @@ import com.example.lemonpieapp.data.entities.Exercise
 import com.example.lemonpieapp.data.entities.GymProfile
 import com.example.lemonpieapp.data.entities.Inventory
 import com.example.lemonpieapp.data.entities.LoadType
+import com.example.lemonpieapp.data.entities.PastWorkout
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExercise
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
@@ -165,6 +166,9 @@ class LemonPieRepository @Inject constructor(
         val reps = Squeeze.nextTargetReps(sets.map { it.repsCompleted }, first.targetReps) ?: return
         routineDao.setTargetReps(routineId, first.exerciseId, reps.coerceAtMost(MAX_REPS))
     }
+
+    // --- Historial ---
+    val pastWorkouts: Flow<List<PastWorkout>> = workoutDao.getPastWorkouts()
 
     // --- Gimnasios e inventario ---
     fun getAllGymProfiles(): Flow<List<GymProfile>> = inventoryDao.getAllGymProfiles()

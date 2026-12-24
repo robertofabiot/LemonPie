@@ -15,6 +15,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,13 +28,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
@@ -55,6 +61,7 @@ import com.example.lemonpieapp.ui.screens.AddExerciseScreen
 import com.example.lemonpieapp.ui.screens.ExerciseScreen
 import com.example.lemonpieapp.ui.screens.ExercisesScreen
 import com.example.lemonpieapp.ui.screens.GymScreen
+import com.example.lemonpieapp.ui.screens.HistoryScreen
 import com.example.lemonpieapp.ui.screens.HomeScreen
 import com.example.lemonpieapp.ui.screens.NewEquipmentScreen
 import com.example.lemonpieapp.ui.screens.NewExerciseScreen
@@ -73,6 +80,7 @@ import com.example.lemonpieapp.ui.theme.SoftInk
 private enum class Tab(val route: String, val label: String) {
     HOME("home", "Hoy"),
     ROUTINES("routines", "Rutinas"),
+    HISTORY("history", "Historial"),
     SETTINGS("settings", "Ajustes")
 }
 
@@ -165,6 +173,8 @@ private fun NavGraphBuilder.destinations(controller: NavHostController) {
         ExerciseScreen(onBack = { entry.whenReady { controller.popBackStack() } })
     }
 
+    page(Tab.HISTORY.route) { HistoryScreen() }
+
     page(Tab.SETTINGS.route) { entry ->
         SettingsScreen(
             onOpenGym = { entry.whenReady { controller.navigate("gym/$it") } },
@@ -255,21 +265,34 @@ private fun TabBar(selected: Tab?, modifier: Modifier, onSelect: (Tab) -> Unit) 
         enter = slideInVertically(Motion.page()) { it } + fadeIn(Motion.page()),
         exit = slideOutVertically(Motion.page()) { it } + fadeOut(Motion.quick())
     ) {
-        Row(
-            Modifier.widthIn(max = 480.dp).fillMaxWidth().navigationBarsPadding().height(TabBarHeight).padding(horizontal = PageMargin),
-            Arrangement.SpaceBetween,
-            Alignment.CenterVertically
-        ) {
-            Tab.entries.forEach { tab -> TabItem(tab.label, tab == selected) { onSelect(tab) } }
+        BoxWithConstraints(Modifier.widthIn(max = 480.dp).navigationBarsPadding().padding(horizontal = PageMargin)) {
+            val style = tabStyle(maxWidth)
+            Row(Modifier.fillMaxWidth().height(TabBarHeight), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Tab.entries.forEach { tab -> TabItem(tab.label, tab == selected, style) { onSelect(tab) } }
+            }
+        }
+    }
+}
+
+/** El tamaño con que todas las secciones entran en una línea, aunque la letra del sistema sea muy grande. */
+@Composable
+private fun tabStyle(width: Dp): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = MaterialTheme.typography.bodyLarge
+    return remember(width, density) {
+        with(density) {
+            val words = Tab.entries.sumOf { measurer.measure(it.label, base.copy(fontWeight = FontWeight.SemiBold)).size.width }
+            val gaps = 14.dp.toPx() * (Tab.entries.size - 1)
+            base.copy(fontSize = base.fontSize * ((width.toPx() - gaps) / words).coerceAtMost(1f))
         }
     }
 }
 
 /** Dibuja las dos versiones, suave y marcada, para pasar de una a otra sin que se mueva el resto. */
 @Composable
-private fun TabItem(label: String, isSelected: Boolean, onClick: () -> Unit) {
+private fun TabItem(label: String, isSelected: Boolean, style: TextStyle, onClick: () -> Unit) {
     val strength by animateFloatAsState(if (isSelected) 1f else 0f, Motion.quick(), label = "sección")
-    val style = MaterialTheme.typography.bodyLarge
     Box(
         Modifier.pressable(onClick = onClick).semantics { selected = isSelected }.height(48.dp),
         contentAlignment = Alignment.Center

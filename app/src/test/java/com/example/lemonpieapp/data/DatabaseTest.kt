@@ -248,4 +248,18 @@ class DatabaseTest {
         repository.addInventory(Inventory(gymProfileId = home.id, equipmentTypeId = 2, weightValue = 25.0, unit = WeightUnit.LB))
         assertEquals(Weight(145.0, WeightUnit.LB), plannedBench(1))
     }
+
+    // --- Historial ---
+
+    @Test
+    fun `el historial muestra lo entrenado, tambien de rutinas borradas, y no lo que quedo vacio`() = runBlocking {
+        val first = repository.createWorkoutSession(routineId = 1)
+        registerSet(first)
+        val second = repository.createWorkoutSession(routineId = 2)
+        registerSet(second)
+        repository.createWorkoutSession(routineId = 3)
+        repository.removeRoutine(repository.routines.first().first { it.id == 1 })
+
+        assertEquals(listOf(second to "Tirón", first to "Empuje"), repository.pastWorkouts.first().map { it.id to it.routineName })
+    }
 }
