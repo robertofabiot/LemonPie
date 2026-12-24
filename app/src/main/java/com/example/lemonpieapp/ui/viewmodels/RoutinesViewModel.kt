@@ -62,6 +62,10 @@ class RoutineViewModel @Inject constructor(
 
     fun toggleOpen(id: Int) = _openId.update { if (it == id) null else id }
 
+    fun close() {
+        _openId.value = null
+    }
+
     fun rename(name: String) {
         if (name.isNotBlank()) editedName.value = name.trim()
     }
@@ -76,6 +80,10 @@ class RoutineViewModel @Inject constructor(
 
     fun changeReps(id: Int, change: Int) {
         viewModelScope.launch { repository.changeTargetReps(id, change) }
+    }
+
+    fun reorder(ids: List<Int>) {
+        viewModelScope.launch { repository.reorderExercises(ids) }
     }
 
     fun remove(exercise: RoutineExercise) {

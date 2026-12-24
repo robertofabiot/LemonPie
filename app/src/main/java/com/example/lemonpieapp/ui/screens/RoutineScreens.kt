@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +37,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.data.entities.RoutineExercise
@@ -59,6 +63,9 @@ import com.example.lemonpieapp.ui.components.WeekDayPicker
 import com.example.lemonpieapp.ui.components.bleed
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.rememberLast
+import com.example.lemonpieapp.ui.components.rememberReorderState
+import com.example.lemonpieapp.ui.components.reorderHandle
+import com.example.lemonpieapp.ui.components.reorderItem
 import com.example.lemonpieapp.ui.components.sharedName
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
@@ -160,14 +167,33 @@ private fun ColumnScope.ExerciseList(
     onAdd: () -> Unit,
     onRemove: (RoutineExerciseWithExercise) -> Unit
 ) {
-    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 20.dp, bottom = PageFade)) {
-        items(exercises, key = { it.routineExercise.id }) { item ->
+    // Mientras se arrastra, el orden cambia solo en la pantalla. Se guarda al soltar.
+    var shown by remember(exercises) { mutableStateOf(exercises) }
+    fun ids() = shown.map { it.routineExercise.id }
+    fun move(from: Int, to: Int) {
+        shown = shown.toMutableList().apply { add(to, removeAt(from)) }
+    }
+
+    val reorder = rememberReorderState(
+        order = ::ids, onLift = viewModel::close, onMove = ::move, onDrop = { viewModel.reorder(ids()) }
+    )
+    LazyColumn(Modifier.weight(1f), reorder.list, contentPadding = PaddingValues(top = 20.dp, bottom = PageFade)) {
+        itemsIndexed(shown, key = { _, item -> item.routineExercise.id }) { index, item ->
             val id = item.routineExercise.id
+            // El que está en el aire sigue al dedo. Los demás se corren animados para hacerle lugar.
+            val placement = if (reorder.lifted == id) Modifier else Modifier.animateItem()
             ExerciseEditor(
                 item,
                 isOpen = openId == id,
-                modifier = Modifier.animateItem(),
-                onToggle = { viewModel.toggleOpen(id) },
+                modifier = placement.reorderItem(reorder, id),
+                rowModifier = if (shown.size < 2) Modifier else Modifier.reorderHandle(reorder, id).semantics {
+                    customActions = listOfNotNull(
+                        moveAction("Subir", index > 0) { move(index, index - 1); viewModel.reorder(ids()) },
+                        moveAction("Bajar", index < shown.lastIndex) { move(index, index + 1); viewModel.reorder(ids()) }
+                    )
+                },
+                // Soltarlo después de arrastrarlo no cuenta como un toque.
+                onToggle = { if (reorder.lifted == null) viewModel.toggleOpen(id) },
                 onSets = { viewModel.changeSets(id, it) },
                 onReps = { viewModel.changeReps(id, it) },
                 onRemove = { onRemove(item) }
@@ -176,8 +202,17 @@ private fun ColumnScope.ExerciseList(
         item(key = "agregar") {
             TextAction("Agregar ejercicio", onAdd, Modifier.animateItem().padding(top = 8.dp))
         }
+        if (shown.size >= 2) {
+            item(key = "ayuda") {
+                SoftText("Mantén presionado un ejercicio para moverlo.", Modifier.animateItem().padding(top = 12.dp))
+            }
+        }
     }
 }
+
+/** Para mover un ejercicio con un lector de pantalla, donde no se puede arrastrar. */
+private fun moveAction(label: String, isPossible: Boolean, action: () -> Unit) =
+    if (isPossible) CustomAccessibilityAction(label) { action(); true } else null
 
 /** Un ejercicio de la rutina. Al tocarlo muestra debajo sus series y repeticiones. */
 @Composable
@@ -185,6 +220,7 @@ private fun ExerciseEditor(
     item: RoutineExerciseWithExercise,
     isOpen: Boolean,
     modifier: Modifier,
+    rowModifier: Modifier,
     onToggle: () -> Unit,
     onSets: (Int) -> Unit,
     onReps: (Int) -> Unit,
@@ -192,7 +228,7 @@ private fun ExerciseEditor(
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier
+            rowModifier
                 .fillMaxWidth()
                 .pressable(pressedScale = 0.97f, onClick = onToggle)
                 .heightIn(min = 56.dp),

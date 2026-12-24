@@ -1,6 +1,8 @@
 package com.example.lemonpieapp
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -10,7 +12,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,6 +110,27 @@ class AppFlowTest {
     }
 
     @Test
+    fun `los ejercicios de una rutina se ordenan arrastrandolos`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Rutinas")
+        openRoutine("Empuje")
+        val rowHeight = 56
+        compose.onNodeWithText("Press de banca").performTouchInput {
+            down(center)
+            advanceEventTime(800)
+            repeat(rowHeight * 2 / 8 + 1) { moveBy(Offset(0f, 8.dp.toPx())) }
+            up()
+        }
+        compose.waitUntil(5_000) { top("Extensión de tríceps") < top("Press de banca") }
+        assertTrue(top("Press militar") < top("Extensión de tríceps"))
+
+        // Al volver a entrar, el orden es el guardado y no solo el de la pantalla.
+        tapLabel("Volver")
+        openRoutine("Empuje")
+        assertTrue(top("Extensión de tríceps") < top("Press de banca"))
+    }
+
+    @Test
     fun `tocar dos veces deshacer devuelve el ejercicio una sola vez`() {
         waitFor("¿Qué entrenas hoy?")
         tap("Rutinas")
@@ -131,6 +156,8 @@ class AppFlowTest {
         waitFor("Mis ejercicios", times = 0)
         waitFor("Press de banca")
     }
+
+    private fun top(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().top
 
     /** Deja que terminen las lecturas de la base y las animaciones. */
     private fun settle() = repeat(25) {
