@@ -27,7 +27,7 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 - **Catálogo libre.** El usuario crea cualquier ejercicio. Al algoritmo no le importa cuál es: solo mira el equipo (barra, mancuerna, polea, máquina, peso corporal u otra categoría) y si es bilateral o unilateral.
 - **Bilateral o unilateral es del ejercicio**, no del equipo como ahora.
 - **Unilateral:** se anota una vez por serie, con las repeticiones del lado que hizo menos. Si ese número llega al objetivo, el otro lado también llegó.
-- **Qué toca hoy:** cada rutina se asigna a uno o más días de la semana. Si se falta, ese entrenamiento se saltea. Siempre se puede elegir otra rutina a mano.
+- **Qué toca hoy:** cada rutina se asigna a uno o más días de la semana. Si se falta, ese entrenamiento se saltea. Siempre se puede elegir otra rutina a mano. Al terminar, Hoy lo dice y muestra cuál es la próxima.
 
 ### Registro de cada serie
 
@@ -49,16 +49,19 @@ El resultado es el **promedio de repeticiones** de las series hechas con el peso
 - **Cumplir siempre sube el peso.** 8 de 8 con mancuernas de 20 kg pasa a 22,5 kg. El redondeo completo está en [LemonPieAlgorithm.md](LemonPieAlgorithm.md).
 - Si ya se usa el peso más alto o más bajo del gimnasio, se mantiene.
 - Si el peso a mantener no existe en el gimnasio activo, se usa el más cercano.
-- Se parte del último registro del ejercicio en la misma rutina; si no hay, del último en cualquier rutina. Sin historial, el peso arranca vacío.
+- Se parte del último registro del ejercicio en la misma rutina; si no hay, del último en cualquier rutina. Sin historial, el peso lo elige quien entrena.
+- **La primera vez cuentan las series con el último peso**, y no con el primero: se está buscando el peso, y el bueno es el final.
+- Si el gimnasio activo no tiene pesos de un equipo, se ofrecen de 2,5 en 2,5 kg, o de 5 en 5 lb.
 
 ### Durante la sesión
 
 - **Serie fallida** (menos de la mitad del objetivo): la siguiente aparece con el peso inferior disponible y una línea que lo explica. Se puede volver al anterior.
-- **Descanso:** un tiempo general en ajustes, ±30 segundos en el momento y vibración al terminar, aun con la pantalla apagada.
+- **Descanso:** un tiempo general en ajustes (90 segundos si no se cambia), ±30 segundos en el momento y vibración al terminar, aun con la pantalla apagada. Si la app no está a la vista, además avisa qué sigue.
+- **Entrenamiento a medias:** se puede seguir hasta 12 horas después de empezado. Pasado ese tiempo empieza uno nuevo, y las series del anterior quedan en el historial.
 
 ### Ejercicios sin peso
 
-Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si no, repite el objetivo. Con lastre se carga como otro ejercicio.
+Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si no, repite el objetivo. El objetivo nuevo queda en la rutina, donde se puede cambiar. Con lastre se carga como otro ejercicio.
 
 ### Inventario y datos
 
