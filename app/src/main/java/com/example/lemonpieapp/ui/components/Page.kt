@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicTextField
@@ -31,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -135,6 +138,26 @@ fun Title(text: String, modifier: Modifier = Modifier) =
 @Composable
 fun SoftText(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, color = SoftInk, style = MaterialTheme.typography.bodyLarge)
+
+/** El nombre de lo que muestra la pantalla. Se edita tocándolo y se guarda al escribir. */
+@Composable
+fun TitleField(id: Int, name: String, onRename: (String) -> Unit, label: String, sharedKey: String) {
+    var text by rememberSaveable(id) { mutableStateOf(name) }
+    PlainField(
+        text, { text = it; onRename(it) }, label,
+        Modifier.padding(top = 12.dp).width(IntrinsicSize.Min).sharedName(sharedKey),
+        placeholder = "Nombre"
+    )
+}
+
+/** Lo que se acaba de quitar, con la opción de devolverlo. */
+@Composable
+fun UndoNotice(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        SoftText(text, Modifier.weight(1f, fill = false))
+        TextAction("Deshacer", onUndo)
+    }
+}
 
 /** Un texto que se edita donde está, sin caja alrededor. */
 @Composable

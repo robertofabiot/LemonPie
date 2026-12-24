@@ -9,14 +9,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -52,12 +50,13 @@ import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.ListRow
 import com.example.lemonpieapp.ui.components.Page
 import com.example.lemonpieapp.ui.components.PageFade
-import com.example.lemonpieapp.ui.components.PlainField
 import com.example.lemonpieapp.ui.components.PromptPage
 import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.TabTitle
 import com.example.lemonpieapp.ui.components.TextAction
 import com.example.lemonpieapp.ui.components.Title
+import com.example.lemonpieapp.ui.components.TitleField
+import com.example.lemonpieapp.ui.components.UndoNotice
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.rememberLast
 import com.example.lemonpieapp.ui.components.sharedName
@@ -131,12 +130,7 @@ fun GymScreen(
     ) {
         if (state == null) return@Page
         val (gym, equipment) = state
-        var name by rememberSaveable(gym.id) { mutableStateOf(gym.name) }
-        PlainField(
-            name, { name = it; viewModel.rename(it) }, "Nombre del gimnasio",
-            Modifier.padding(top = 12.dp).width(IntrinsicSize.Min).sharedName(gymKey(gym.id)),
-            placeholder = "Nombre"
-        )
+        TitleField(gym.id, gym.name, viewModel::rename, "Nombre del gimnasio", gymKey(gym.id))
         Choice(UnitOptions, gym.unitSystem, viewModel::setUnits, Modifier.padding(top = 14.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 24.dp, bottom = PageFade)) {
             items(equipment, key = { it.type.id }) { item ->
@@ -209,16 +203,15 @@ fun WeightsScreen(equipmentTypeId: Int, onBack: () -> Unit, onAdd: () -> Unit, v
             transitionSpec = { fadeIn(Motion.page()) togetherWith fadeOut(Motion.quick()) },
             label = "aviso"
         ) { last ->
-            Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                if (last == null) {
+            if (last == null) {
+                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                     SoftText(if (item.weights.isEmpty()) "Toca + para agregar los pesos que hay." else "Toca un peso para quitarlo.")
-                } else {
-                    SoftText("Quitaste ${formatWeight(last.weightValue)} ${last.unit.label}.")
-                    TextAction("Deshacer", {
-                        removed?.let { viewModel.addWeight(it.equipmentTypeId, it.weightValue, it.unit) }
-                        removed = null
-                    })
                 }
+            } else {
+                UndoNotice("Quitaste ${formatWeight(last.weightValue)} ${last.unit.label}.", {
+                    removed?.let { viewModel.addWeight(it.equipmentTypeId, it.weightValue, it.unit) }
+                    removed = null
+                })
             }
         }
         LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f), contentPadding = PaddingValues(top = 16.dp, bottom = PageFade)) {
