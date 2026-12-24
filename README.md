@@ -42,12 +42,12 @@ Los ejercicios sin peso, como las dominadas, progresan en repeticiones.
 
 ## Estado
 
-LemonPie está en camino a su versión 1.0. Ya se pueden registrar entrenamientos y cargar los pesos de varios gimnasios; el algoritmo y el diseño definitivo están en construcción.
+LemonPie está en camino a su versión 1.0. Ya se pueden registrar entrenamientos y cargar los pesos de varios gimnasios; el algoritmo está probado, pero todavía no conectado a la pantalla de entrenamiento, y el diseño definitivo está en construcción.
 
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Base de datos definitiva y corrección de errores | Lista |
-| 1 | Algoritmo Squeeze | Pendiente |
+| 1 | Algoritmo Squeeze | Lista |
 | 2 | Diseño de la interfaz | Pendiente |
 | 3 | Ejercicios y rutinas | Pendiente |
 | 4 | Entrenamiento guiado | Pendiente |
@@ -77,7 +77,7 @@ El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Para correr las pru
 | Documento | Contenido |
 |---|---|
 | [Plan de cierre](Docs/PlanDeCierre.md) | Qué falta para la versión 1.0 y las decisiones tomadas. |
-| [Algoritmo](Docs/LemonPieAlgorithm.md) | La idea original del algoritmo, con ejemplos. |
+| [Algoritmo](Docs/LemonPieAlgorithm.md) | Cómo se calcula cada peso, con ejemplos. |
 | [Base de datos](Docs/BaseDeDatos.md) | Tablas, relaciones y migraciones. |
 | [Fases](Docs/FasesFuturas.md) | La visión original del proyecto. |
 

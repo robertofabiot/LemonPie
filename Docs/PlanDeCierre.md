@@ -17,7 +17,7 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 | 1. Perfiles e inventario | Lista | Crear, borrar y activar gimnasios; pesos en kg y lb; categorías | Solo el diseño nuevo |
 | 2. Catálogo de ejercicios | Sin empezar | Solo la tabla y 3 ejercicios de ejemplo | Toda la interfaz |
 | 3. Constructor de rutinas | Mínima | Crear y borrar rutinas por nombre | Ejercicios, series, repeticiones, orden y días |
-| 4. Motor y entrenamiento | Solo la interfaz | Registro de series, contador, descanso | Todo el algoritmo y el selector de pesos reales |
+| 4. Motor y entrenamiento | En curso | Registro de series, contador, descanso y algoritmo probado | Conectar el algoritmo y el selector de pesos reales |
 | 5. Historial y respaldo | Sin empezar | Las series se guardan | Historial, corrección, exportar e importar |
 
 ## Decisiones cerradas
@@ -46,7 +46,7 @@ El resultado es el **promedio de repeticiones** de las series hechas con el peso
 | Faltaron más de 2, sin margen | −10% | El primero disponible igual o menor al teórico |
 | Faltaron más de 2, con margen | Igual | El mismo |
 
-- **Cumplir siempre sube el peso.** 8 de 8 con mancuernas de 20 kg pasa a 22,5 kg. Esto reemplaza al "más cercano" de la sección 12 de [LemonPieAlgorithm.md](LemonPieAlgorithm.md), que volvía a dar 20 kg.
+- **Cumplir siempre sube el peso.** 8 de 8 con mancuernas de 20 kg pasa a 22,5 kg. El redondeo completo está en [LemonPieAlgorithm.md](LemonPieAlgorithm.md).
 - Si ya se usa el peso más alto o más bajo del gimnasio, se mantiene.
 - Si el peso a mantener no existe en el gimnasio activo, se usa el más cercano.
 - Se parte del último registro del ejercicio en la misma rutina; si no hay, del último en cualquier rutina. Sin historial, el peso arranca vacío.
@@ -63,6 +63,7 @@ Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si
 ### Inventario y datos
 
 - Varios gimnasios, con kg y lb. Se marca qué pesos existen, sin cantidades: se asume que hay discos suficientes.
+- Cada barra se carga con discos de su unidad. En gimnasios mixtos, dos pesos a menos de una libra cuentan como el mismo al bajar por una serie fallida.
 - Borrar una rutina o un ejercicio con historial lo archiva; los entrenamientos se conservan.
 
 ### Diseño
@@ -86,17 +87,17 @@ Va primero porque las demás dependen del esquema, y cambiarlo después cuesta m
 
 **Lista cuando:** una instalación limpia muestra un solo perfil con su inventario, y se puede borrar todo sin que la app se cierre.
 
-## Etapa 1. Motor Squeeze
+## Etapa 1. Motor Squeeze (lista)
 
-Kotlin puro, sin Android ni base de datos, para poder probarlo entero con tests unitarios.
+Kotlin puro, sin Android ni base de datos, en el paquete `domain`. Todavía no está conectado a las pantallas: eso es la Etapa 4.
 
-- [ ] La tabla de progresión de este documento.
-- [ ] Serie fallida: `reps * 2 < objetivo`, para no perder decimales con objetivos impares.
-- [ ] Conversión kg ↔ lb con una unidad interna única.
-- [ ] Pesos posibles: lista directa, o barra + discos en pares iguales por lado.
-- [ ] Progresión por repeticiones para ejercicios sin peso.
-- [ ] Tests con los ejemplos de [LemonPieAlgorithm.md](LemonPieAlgorithm.md) y los casos límite: sin historial, inventario vacío, peso máximo y mínimo, cambio de gimnasio, kg y lb mezclados.
-- [ ] Actualizar ese documento con las decisiones cerradas.
+- [x] La tabla de progresión de este documento.
+- [x] Serie fallida, sin perder decimales con objetivos impares.
+- [x] Conversión kg ↔ lb. Los cálculos comparan siempre en kg.
+- [x] Pesos posibles: lista directa, o barra + discos en pares iguales por lado.
+- [x] Progresión por repeticiones para ejercicios sin peso.
+- [x] Tests con los ejemplos de [LemonPieAlgorithm.md](LemonPieAlgorithm.md) y los casos límite: sin historial, inventario vacío, peso máximo y mínimo, cambio de gimnasio, kg y lb mezclados.
+- [x] Ese documento actualizado con las decisiones cerradas.
 
 **Lista cuando:** todos los ejemplos pasan como tests.
 
