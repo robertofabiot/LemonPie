@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
 
 /**
  * Recorre la app real, con su base de datos y Hilt, desde una instalación limpia.
@@ -102,5 +103,39 @@ class AppFlowTest {
         tap("Ajustes")
         waitFor("Principal")
         assertEquals(1, count("En uso"))
+    }
+
+    @Test
+    fun `tocar dos veces deshacer devuelve el ejercicio una sola vez`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Rutinas")
+        openRoutine("Empuje")
+        tap("Press militar")
+        waitFor("Quitar")
+        tap("Quitar")
+        waitFor("Press militar", times = 0)
+
+        compose.mainClock.autoAdvance = false
+        tap("Deshacer")
+        compose.mainClock.advanceTimeBy(60)
+        tap("Deshacer")
+        settle()
+        assertEquals(1, count("Press militar"))
+        assertEquals(0, count("Deshacer"))
+    }
+
+    private fun openRoutine(name: String) {
+        waitFor("Mis ejercicios")
+        waitFor(name)
+        tap(name)
+        waitFor("Mis ejercicios", times = 0)
+        waitFor("Press de banca")
+    }
+
+    /** Deja que terminen las lecturas de la base y las animaciones. */
+    private fun settle() = repeat(25) {
+        Thread.sleep(8)
+        ShadowLooper.idleMainLooper()
+        compose.mainClock.advanceTimeBy(50)
     }
 }

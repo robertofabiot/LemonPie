@@ -15,6 +15,7 @@ import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
+import com.example.lemonpieapp.ui.viewmodels.RoutineViewModel
 import com.example.lemonpieapp.ui.viewmodels.WorkoutState
 import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
@@ -199,10 +200,27 @@ class ViewModelsTest {
     // --- Rutinas y ejercicios ---
 
     @Test
+    fun `al agregar un ejercicio solo ofrece los que faltan y lo deja abierto en la rutina`() = runBlocking {
+        val inRoutine = SavedStateHandle(mapOf("routineId" to 1))
+        val routine = RoutineViewModel(repository, inRoutine)
+        val picker = ExercisesViewModel(repository, inRoutine)
+        routine.plan.await { it.exercises.size == 3 }
+        assertTrue(picker.exercises.await { true }.isEmpty())
+        assertNull(routine.openId.value)
+
+        picker.create(" Aperturas ", equipmentTypeId = 3, isUnilateral = false) {}
+
+        val added = routine.plan.await { it.exercises.size == 4 }.exercises.last()
+        assertEquals("Aperturas", added.exercise.name)
+        assertEquals(added.routineExercise.id, routine.openId.await { true })
+        assertTrue(picker.exercises.await { it.isEmpty() }.isEmpty())
+    }
+
+    @Test
     fun `mis ejercicios se ordenan por nombre sin separar los acentos`() = runBlocking {
         repository.createExercise("Zancadas", 3, false)
         repository.createExercise("Ángel invertido", 6, false)
-        val names = ExercisesViewModel(repository).exercises.await { it.size == 5 }.map { it.name }
+        val names = ExercisesViewModel(repository, SavedStateHandle()).exercises.await { it.size == 5 }.map { it.name }
         assertEquals(listOf("Ángel invertido", "Extensión de tríceps", "Press de banca", "Press militar", "Zancadas"), names)
     }
 

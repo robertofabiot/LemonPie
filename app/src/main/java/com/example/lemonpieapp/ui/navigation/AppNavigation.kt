@@ -51,6 +51,7 @@ import com.example.lemonpieapp.ui.components.LocalSharedScope
 import com.example.lemonpieapp.ui.components.PageMargin
 import com.example.lemonpieapp.ui.components.TabBarHeight
 import com.example.lemonpieapp.ui.components.pressable
+import com.example.lemonpieapp.ui.screens.AddExerciseScreen
 import com.example.lemonpieapp.ui.screens.ExerciseScreen
 import com.example.lemonpieapp.ui.screens.ExercisesScreen
 import com.example.lemonpieapp.ui.screens.GymScreen
@@ -76,6 +77,7 @@ private enum class Tab(val route: String, val label: String) {
 }
 
 private const val WORKOUT = "workout/{routineId}"
+private const val ROUTINE = "routine/{routineId}"
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -127,7 +129,25 @@ private fun NavGraphBuilder.destinations(controller: NavHostController) {
             }
         )
     }
-    page("routine/{routineId}", "routineId") { entry -> RoutineScreen(onBack = { entry.whenReady { controller.popBackStack() } }) }
+    page(ROUTINE, "routineId") { entry ->
+        RoutineScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            onAddExercise = { entry.whenReady { controller.navigate("routine/${entry.id("routineId")}/exercises") } }
+        )
+    }
+    page("$ROUTINE/exercises", "routineId") { entry ->
+        AddExerciseScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            onCreate = { entry.whenReady { controller.navigate("routine/${entry.id("routineId")}/exercises/new") } }
+        )
+    }
+    page("$ROUTINE/exercises/new", "routineId") { entry ->
+        NewExerciseScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            // Ya quedó en la rutina: vuelve directo a ella.
+            onCreated = { entry.whenReady { controller.popBackStack(ROUTINE, inclusive = false) } }
+        )
+    }
 
     page("exercises") { entry ->
         ExercisesScreen(

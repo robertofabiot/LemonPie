@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -55,6 +56,24 @@ fun ExercisesScreen(
 ) {
     val exercises by viewModel.exercises.collectAsState()
     ExerciseListPage("Mis ejercicios", exercises, "Toca + para crear el primero.", onBack, onOpen, onCreate)
+}
+
+/** Elige qué ejercicio agregar a una rutina. */
+@Composable
+fun AddExerciseScreen(onBack: () -> Unit, onCreate: () -> Unit, viewModel: ExercisesViewModel = hiltViewModel()) {
+    val exercises by viewModel.exercises.collectAsState()
+    // El elegido ya está en la rutina, pero sigue en la lista para que su nombre viaje desde ahí.
+    var listWhenChosen by remember { mutableStateOf<List<Exercise>?>(null) }
+    ExerciseListPage(
+        "Agregar ejercicio", listWhenChosen ?: exercises, "Toca + para crear un ejercicio nuevo.", onBack,
+        onOpen = { id ->
+            if (listWhenChosen == null) {
+                listWhenChosen = exercises
+                viewModel.addToRoutine(id, onBack)
+            }
+        },
+        onCreate
+    )
 }
 
 @Composable

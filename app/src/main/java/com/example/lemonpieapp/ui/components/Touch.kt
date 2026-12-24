@@ -117,7 +117,7 @@ fun IconAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: 
 
 /** Botón de más o menos: un toque da un paso y mantenerlo presionado repite cada vez más rápido. */
 @Composable
-fun StepAction(icon: ImageVector, label: String, onStep: () -> Unit, modifier: Modifier = Modifier) {
+fun StepAction(icon: ImageVector, label: String, onStep: () -> Unit, modifier: Modifier = Modifier, iconSize: Dp = 30.dp) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val haptics = LocalHapticFeedback.current
@@ -143,7 +143,7 @@ fun StepAction(icon: ImageVector, label: String, onStep: () -> Unit, modifier: M
         modifier.size(48.dp).pressable(pressedScale = 0.75f, source = source) { if (!repeated) step() },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = label, tint = Ink, modifier = Modifier.size(30.dp))
+        Icon(icon, contentDescription = label, tint = Ink, modifier = Modifier.size(iconSize))
     }
 }
 
