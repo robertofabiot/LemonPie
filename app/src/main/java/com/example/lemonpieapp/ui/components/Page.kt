@@ -47,6 +47,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.example.lemonpieapp.ui.theme.Cream
@@ -117,6 +119,18 @@ fun Page(
             bottom()
             Spacer(Modifier.height(if (hasTabs) TabBarHeight else 24.dp))
         }
+    }
+}
+
+/**
+ * Deja que el contenido se salga [side] de cada margen. Sirve para que un texto con fondo o con
+ * área táctil propia quede alineado con el resto de la pantalla.
+ */
+fun Modifier.bleed(side: Dp): Modifier = layout { measurable, constraints ->
+    val extra = side.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + 2 * extra))
+    layout((placeable.width - 2 * extra).coerceIn(constraints.minWidth, constraints.maxWidth), placeable.height) {
+        placeable.place(-extra, 0)
     }
 }
 
