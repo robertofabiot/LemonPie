@@ -27,6 +27,8 @@ Para progresar en el gimnasio hay que recordar cuánto levantaste la última vez
 
 Todo se guarda en tu teléfono, y puedes exportarlo a un archivo. Si tienes activada la copia de seguridad de Android, también queda en tu cuenta de Google. No hay cuentas propias, gráficos, rachas ni insignias.
 
+Se ve clara u oscura según el modo del teléfono.
+
 ## Cómo decide el peso
 
 Al terminar cada serie anotas las repeticiones y cuántas te quedaban en reserva (RIR). Con el promedio de la sesión, el algoritmo Squeeze calcula la siguiente:

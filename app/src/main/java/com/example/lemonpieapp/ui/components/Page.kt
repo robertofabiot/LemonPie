@@ -58,8 +58,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.example.lemonpieapp.ui.theme.Cream
 import com.example.lemonpieapp.ui.theme.Ink
+import com.example.lemonpieapp.ui.theme.Paper
 import com.example.lemonpieapp.ui.theme.SoftInk
 
 val PageMargin = 28.dp
@@ -88,7 +88,8 @@ fun Page(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val bottomInsets = if (hasTabs) WindowInsets.navigationBars else WindowInsets.navigationBars.union(WindowInsets.ime)
-    Box(modifier.fillMaxSize().background(Cream), contentAlignment = Alignment.TopCenter) {
+    val paper = Paper
+    Box(modifier.fillMaxSize().background(paper), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
                 .widthIn(max = 480.dp)
@@ -108,7 +109,7 @@ fun Page(
                     drawContent()
                     drawRect(
                         Brush.verticalGradient(
-                            listOf(Cream.copy(alpha = 0f), Cream), startY = size.height - PageFade.toPx(), endY = size.height
+                            listOf(paper.copy(alpha = 0f), paper), startY = size.height - PageFade.toPx(), endY = size.height
                         ),
                         topLeft = Offset(-PageMargin.toPx(), size.height - PageFade.toPx()),
                         size = Size(size.width + 2 * PageMargin.toPx(), PageFade.toPx())

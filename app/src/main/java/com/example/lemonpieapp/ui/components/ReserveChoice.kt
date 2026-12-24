@@ -1,5 +1,6 @@
 package com.example.lemonpieapp.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.lemonpieapp.ui.theme.Ink
 import com.example.lemonpieapp.ui.theme.Lemon
+import com.example.lemonpieapp.ui.theme.LemonInk
 import com.example.lemonpieapp.ui.theme.Motion
 
 /**
@@ -50,6 +52,7 @@ fun ReserveChoice(chosen: Int? = null, onChoose: (Int, Offset) -> Unit) {
                 val isFilled = chosen == null || chosen == rir
                 val alpha by animateFloatAsState(if (isFilled) 1f else 0f, Motion.quick(), label = "fondo")
                 val size by animateFloatAsState(if (isFilled) 1f else 0.8f, Motion.bounce(), label = "tamaño")
+                val ink by animateColorAsState(if (isFilled) LemonInk else Ink, Motion.quick(), label = "texto")
                 var center by remember { mutableStateOf(Offset.Unspecified) }
                 Box(
                     Modifier
@@ -72,7 +75,7 @@ fun ReserveChoice(chosen: Int? = null, onChoose: (Int, Offset) -> Unit) {
                             .graphicsLayer { scaleX = size; scaleY = size; this.alpha = alpha }
                             .background(Lemon, CircleShape)
                     )
-                    Text(text, Modifier.clearAndSetSemantics {}, color = Ink, style = MaterialTheme.typography.titleLarge)
+                    Text(text, Modifier.clearAndSetSemantics {}, color = ink, style = MaterialTheme.typography.titleLarge)
                 }
             }
         }

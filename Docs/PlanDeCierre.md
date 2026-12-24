@@ -87,9 +87,9 @@ Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si
 **Hiperminimalista**, con los colores del [logo](logo.png). Los [dibujos aprobados](https://claude.ai/artifact/MGkUNF3pqZtD7aXT8D7WCJ) son la referencia para las pantallas que faltan.
 
 - **Una sola cosa importante por pantalla.** Sin tarjetas, contornos, líneas, sombras ni íconos decorativos.
-- **Cuatro colores:** crema de fondo, tinta y tinta suave para el texto, y amarillo solo en lo que se toca o está elegido. El amarillo nunca va en textos, porque sobre crema no se lee.
+- **Cuatro colores:** el fondo, tinta y tinta suave para el texto, y amarillo solo en lo que se toca o está elegido. El amarillo nunca va en textos, porque sobre crema no se lee. Lo escrito sobre él es siempre oscuro.
 - **Una letra, Albert Sans, en cuatro tamaños:** 120 para números, 34 para títulos, 21 para elementos y 17 para el resto.
-- **Un solo tema**, claro.
+- **Claro u oscuro, según el teléfono**, sin un ajuste propio. En claro el fondo es crema y la tinta marrón; en oscuro es al revés.
 - **Sin botones de guardar:** cada cambio se guarda al hacerlo.
 - **El movimiento explica qué pasó.** El círculo que se toca al anotar una serie crece hasta ser el descanso, y su nivel baja con el tiempo. Un nombre tocado en una lista viaja hasta ser el título. Los números ruedan hacia el lado del cambio. Si el teléfono tiene las animaciones reducidas, la app las respeta.
 
@@ -179,6 +179,7 @@ Una rutina no repite ejercicios, y varias pueden tener el mismo día. Borrar un 
 - [x] Archivo de licencia MIT.
 - [x] Dejar preparada la firma. La versión de prueba se instala como otra app, para no tocar los datos de la publicada.
 - [x] Crear la clave y publicar la 1.0 beta en GitHub Releases, con los pasos de [Publicar.md](Publicar.md).
+- [x] Modo oscuro, desde la 1.0 beta 2.
 - [ ] Publicar la 1.0 después de la prueba en el teléfono, prevista para enero de 2027.
 
 ## Orden
