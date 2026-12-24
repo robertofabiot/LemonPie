@@ -27,8 +27,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.zIndex
-import com.example.lemonpieapp.ui.theme.Cream
 import com.example.lemonpieapp.ui.theme.Motion
+import com.example.lemonpieapp.ui.theme.Paper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -162,6 +162,7 @@ fun rememberReorderState(
 fun Modifier.reorderItem(state: ReorderState, id: Int): Modifier {
     val isLifted = state.lifted == id
     val scale by animateFloatAsState(if (isLifted && state.isHeld) 1.03f else 1f, Motion.settle(), label = "levantado")
+    val paper = Paper
     return this
         .zIndex(if (isLifted) 1f else 0f)
         .graphicsLayer {
@@ -170,7 +171,7 @@ fun Modifier.reorderItem(state: ReorderState, id: Int): Modifier {
             scaleY = scale
             transformOrigin = TransformOrigin(0f, 0.5f)
         }
-        .drawBehind { if (isLifted) drawRect(Cream) }
+        .drawBehind { if (isLifted) drawRect(paper) }
 }
 
 /** La parte de un elemento desde la que se lo arrastra. */

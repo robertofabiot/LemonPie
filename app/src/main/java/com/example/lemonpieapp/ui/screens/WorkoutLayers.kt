@@ -11,6 +11,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,10 +58,11 @@ import com.example.lemonpieapp.ui.components.circleReveal
 import com.example.lemonpieapp.ui.components.numberStyle
 import com.example.lemonpieapp.ui.components.rememberLast
 import com.example.lemonpieapp.ui.formatClock
-import com.example.lemonpieapp.ui.theme.Cream
 import com.example.lemonpieapp.ui.theme.Ink
 import com.example.lemonpieapp.ui.theme.Lemon
 import com.example.lemonpieapp.ui.theme.Motion
+import com.example.lemonpieapp.ui.theme.OnLemon
+import com.example.lemonpieapp.ui.theme.Paper
 import com.example.lemonpieapp.ui.viewmodels.Rest
 import com.example.lemonpieapp.ui.viewmodels.WorkoutState
 import kotlinx.coroutines.delay
@@ -128,6 +130,8 @@ private fun RestContent(
     // Redondea hacia arriba: el reloj llega a 0:00 justo cuando termina.
     val seconds by remember { derivedStateOf { ((current.endsAt - now + 999) / 1000).coerceAtLeast(0) } }
 
+    val paper = Paper
+    val lemon = Lemon
     Box(
         Modifier
             .fillMaxSize()
@@ -135,9 +139,9 @@ private fun RestContent(
             .circleReveal(from, reveal)
             .drawBehind {
                 // Al terminar se va primero el texto, después el fondo, y el amarillo baja todo el tiempo.
-                drawRect(Cream, alpha = ((0.6f - drain()) * 3f).coerceIn(0f, 1f))
+                drawRect(paper, alpha = ((0.6f - drain()) * 3f).coerceIn(0f, 1f))
                 val height = size.height * level * (1f - Motion.Ease.transform(drain()))
-                drawRect(Lemon, Offset(0f, size.height - height), Size(size.width, height))
+                drawRect(lemon, Offset(0f, size.height - height), Size(size.width, height))
             },
         contentAlignment = Alignment.TopCenter
     ) {
@@ -197,40 +201,42 @@ fun FinishLayer(isVisible: Boolean, from: Offset, onDone: () -> Unit) {
             delay(120)
             pie.animateTo(1f, Motion.bounce())
         }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) { detectTapGestures {} }
-                .circleReveal(from) { reveal }
-                .drawBehind { drawRect(Lemon) },
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Column(
+        OnLemon {
+            Box(
                 Modifier
-                    .widthIn(max = 480.dp)
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(start = PageMargin, end = PageMargin, top = 36.dp, bottom = 24.dp)
+                    .pointerInput(Unit) { detectTapGestures {} }
+                    .circleReveal(from) { reveal }
+                    .background(Lemon),
+                contentAlignment = Alignment.TopCenter
             ) {
-                Title(
-                    "You deserve\na LemonPie!",
-                    Modifier.graphicsLayer { alpha = title.value; translationY = (1f - title.value) * 24.dp.toPx() }
-                )
-                Image(
-                    painterResource(R.drawable.lemon_pie), contentDescription = null,
+                Column(
                     Modifier
-                        .weight(1f)
-                        .align(Alignment.CenterHorizontally)
-                        .widthIn(max = 280.dp)
-                        .graphicsLayer {
-                            alpha = (pie.value * 3f).coerceIn(0f, 1f)
-                            scaleX = 0.4f + 0.6f * pie.value
-                            scaleY = scaleX
-                            rotationZ = (1f - pie.value) * -18f
-                        }
-                )
-                TextAction("Listo", onDone, Modifier.align(Alignment.End), style = MaterialTheme.typography.titleLarge)
+                        .widthIn(max = 480.dp)
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(start = PageMargin, end = PageMargin, top = 36.dp, bottom = 24.dp)
+                ) {
+                    Title(
+                        "You deserve\na LemonPie!",
+                        Modifier.graphicsLayer { alpha = title.value; translationY = (1f - title.value) * 24.dp.toPx() }
+                    )
+                    Image(
+                        painterResource(R.drawable.lemon_pie), contentDescription = null,
+                        Modifier
+                            .weight(1f)
+                            .align(Alignment.CenterHorizontally)
+                            .widthIn(max = 280.dp)
+                            .graphicsLayer {
+                                alpha = (pie.value * 3f).coerceIn(0f, 1f)
+                                scaleX = 0.4f + 0.6f * pie.value
+                                scaleY = scaleX
+                                rotationZ = (1f - pie.value) * -18f
+                            }
+                    )
+                    TextAction("Listo", onDone, Modifier.align(Alignment.End), style = MaterialTheme.typography.titleLarge)
+                }
             }
         }
     }

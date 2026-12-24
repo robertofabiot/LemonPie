@@ -21,8 +21,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.example.lemonpieapp.ui.theme.Ink
 import com.example.lemonpieapp.ui.theme.Lemon
+import com.example.lemonpieapp.ui.theme.LemonInk
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
 
@@ -40,7 +40,7 @@ fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Uni
 @Composable
 private fun ChoiceItem(text: String, isSelected: Boolean, onSelect: () -> Unit) {
     val fill by animateColorAsState(if (isSelected) Lemon else Lemon.copy(alpha = 0f), Motion.quick(), label = "fondo")
-    val ink by animateColorAsState(if (isSelected) Ink else SoftInk, Motion.quick(), label = "texto")
+    val ink by animateColorAsState(if (isSelected) LemonInk else SoftInk, Motion.quick(), label = "texto")
     val size by animateFloatAsState(if (isSelected) 1f else 0.8f, Motion.bounce(), label = "tamaño")
     Box(
         Modifier.pressable(onClick = onSelect).semantics { selected = isSelected },

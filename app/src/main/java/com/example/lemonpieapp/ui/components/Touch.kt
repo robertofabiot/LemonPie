@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.lemonpieapp.ui.theme.Ink
 import com.example.lemonpieapp.ui.theme.Lemon
+import com.example.lemonpieapp.ui.theme.LemonInk
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
 import kotlinx.coroutines.delay
@@ -81,7 +82,7 @@ private val FromStart = TransformOrigin(0f, 0.5f)
 @Composable
 fun LemonButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val fill by animateColorAsState(if (enabled) Lemon else Lemon.copy(alpha = 0.3f), Motion.quick(), label = "fondo")
-    val ink by animateColorAsState(if (enabled) Ink else SoftInk, Motion.quick(), label = "texto")
+    val ink by animateColorAsState(if (enabled) LemonInk else SoftInk, Motion.quick(), label = "texto")
     Box(
         modifier
             .fillMaxWidth()

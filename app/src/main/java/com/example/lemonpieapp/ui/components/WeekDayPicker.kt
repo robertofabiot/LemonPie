@@ -24,8 +24,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.lemonpieapp.domain.WeekDay
-import com.example.lemonpieapp.ui.theme.Ink
 import com.example.lemonpieapp.ui.theme.Lemon
+import com.example.lemonpieapp.ui.theme.LemonInk
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
 
@@ -42,7 +42,7 @@ fun WeekDayPicker(weekDays: Int, onToggle: (WeekDay) -> Unit, modifier: Modifier
 @Composable
 private fun DayItem(day: WeekDay, isOn: Boolean, modifier: Modifier, onToggle: () -> Unit) {
     val size by animateFloatAsState(if (isOn) 1f else 0f, if (isOn) Motion.bounce() else Motion.quick(), label = "círculo")
-    val ink by animateColorAsState(if (isOn) Ink else SoftInk, Motion.quick(), label = "letra")
+    val ink by animateColorAsState(if (isOn) LemonInk else SoftInk, Motion.quick(), label = "letra")
     Box(
         modifier
             .height(48.dp)
