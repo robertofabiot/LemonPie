@@ -37,14 +37,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -54,6 +51,7 @@ import com.example.lemonpieapp.ui.components.RollingNumber
 import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.StepAction
 import com.example.lemonpieapp.ui.components.Title
+import com.example.lemonpieapp.ui.components.numberStyle
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.rememberLast
 import com.example.lemonpieapp.ui.formatWeight
@@ -179,22 +177,6 @@ private fun BigNumber(text: String, value: Double, unit: String, name: String, h
                 StepAction(LemonIcons.Minus, "Menos $name", { onStep(false) })
                 StepAction(LemonIcons.Plus, "Más $name", { onStep(true) })
             }
-        }
-    }
-}
-
-/** El tamaño que entra en el ancho disponible. No crece con la letra del sistema: ya es enorme. */
-@Composable
-fun numberStyle(text: String, height: Dp, maxWidth: Dp): TextStyle {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val base = MaterialTheme.typography.displayLarge
-    return remember(text.length, height, maxWidth, density) {
-        with(density) {
-            val style = base.copy(fontSize = height.toSp())
-            val widest = measurer.measure(text.map { if (it.isDigit()) '0' else it }.joinToString(""), style).size.width
-            val scale = (maxWidth.toPx() * 0.96f / widest).coerceAtMost(1f)
-            style.copy(fontSize = height.toSp() * scale)
         }
     }
 }

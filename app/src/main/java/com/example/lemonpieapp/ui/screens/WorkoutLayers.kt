@@ -54,6 +54,7 @@ import com.example.lemonpieapp.ui.components.RollingNumber
 import com.example.lemonpieapp.ui.components.TextAction
 import com.example.lemonpieapp.ui.components.Title
 import com.example.lemonpieapp.ui.components.circleReveal
+import com.example.lemonpieapp.ui.components.numberStyle
 import com.example.lemonpieapp.ui.components.rememberLast
 import com.example.lemonpieapp.ui.theme.Cream
 import com.example.lemonpieapp.ui.theme.Ink
