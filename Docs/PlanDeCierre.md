@@ -17,7 +17,7 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 | 1. Perfiles e inventario | Lista | Crear, borrar y activar gimnasios; pesos en kg y lb; categorías | Nada |
 | 2. Catálogo de ejercicios | Lista | Crear, editar y borrar ejercicios, con equipo y uno o dos lados | Nada |
 | 3. Constructor de rutinas | Lista | Ejercicios, series, repeticiones, orden y días | Nada |
-| 4. Motor y entrenamiento | En curso | Registro de series, contador, descanso y algoritmo probado | Conectar el algoritmo y el selector de pesos reales |
+| 4. Motor y entrenamiento | Lista | Rutina del día, peso propuesto, pesos reales, descanso con aviso y retomar | Nada |
 | 5. Historial y respaldo | Sin empezar | Las series se guardan | Historial, corrección, exportar e importar |
 
 ## Decisiones cerradas
@@ -99,7 +99,7 @@ Va primero porque las demás dependen del esquema, y cambiarlo después cuesta m
 
 ## Etapa 1. Motor Squeeze (lista)
 
-Kotlin puro, sin Android ni base de datos, en el paquete `domain`. Todavía no está conectado a las pantallas: eso es la Etapa 4.
+Kotlin puro, sin Android ni base de datos, en el paquete `domain`. Se conectó a las pantallas en la Etapa 4.
 
 - [x] La tabla de progresión de este documento.
 - [x] Serie fallida, sin perder decimales con objetivos impares.
@@ -135,14 +135,17 @@ Una rutina no repite ejercicios, y varias pueden tener el mismo día. Borrar un 
 
 **Lista cuando:** se puede armar una semana propia desde cero sin los datos de ejemplo.
 
-## Etapa 4. Entrenamiento guiado
+## Etapa 4. Entrenamiento guiado (lista)
 
-- [ ] Pantalla Hoy: la rutina del día con cada ejercicio, su peso y sus repeticiones. En días sin rutina, lo dice y deja elegir otra. Por ahora siempre pregunta cuál, aunque las rutinas ya tengan días, y no muestra pesos.
-- [ ] Peso propuesto por el motor. Hoy siempre arranca en 60 kg.
-- [ ] El selector recorre solo pesos que existen en el gimnasio activo. Hoy suma y resta 2.5.
-- [ ] Bajar el peso tras una serie fallida.
-- [ ] La sesión se crea al registrar la primera serie y se puede retomar si la app se cierra.
-- [ ] Tiempo de descanso en Ajustes, y vibración al terminar aun con la pantalla apagada. Necesita permiso de notificaciones y de alarmas exactas. El descanso ya se calcula por hora de fin, pero dura siempre 90 segundos.
+- [x] Pantalla Hoy: la rutina del día con cada ejercicio, su peso y sus repeticiones. En días sin rutina, lo dice y deja elegir otra.
+- [x] Peso propuesto por el motor. La primera vez se elige con una rueda.
+- [x] El selector recorre solo pesos que existen en el gimnasio activo.
+- [x] Bajar el peso tras una serie fallida.
+- [x] Los ejercicios sin peso piden una repetición más al cumplir el objetivo.
+- [x] La sesión se crea al registrar la primera serie y se puede retomar si la app se cierra.
+- [x] Tiempo de descanso en Ajustes, y vibración al terminar aun con la pantalla apagada. La vibración no necesita permisos; el aviso con lo que sigue, sí, y se pide en el primer descanso.
+
+**Falta comprobar en un teléfono real** la vibración con la pantalla apagada: las pruebas confirman que la alarma se programa y que vibra al sonar, pero no cómo la trata cada fabricante.
 
 **Lista cuando:** dos sesiones seguidas de la misma rutina proponen los pesos que predicen los tests del motor.
 

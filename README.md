@@ -38,11 +38,11 @@ Al terminar cada serie anotas las repeticiones y cuántas te quedaban en reserva
 
 Después lo lleva a un peso real. Si hiciste 8 de 8 con mancuernas de 20 kg, no te pide 20,5 kg: te pide las de 22,5 kg. Funciona igual para cualquier ejercicio que agregues, con barra, mancuernas, polea o máquina, y con pesos en kilos y libras a la vez.
 
-Los ejercicios sin peso, como las dominadas, progresan en repeticiones.
+La primera vez que haces un ejercicio, el peso lo eliges tú. Los que se hacen sin peso, como las dominadas, progresan en repeticiones.
 
 ## Estado
 
-LemonPie está en camino a su versión 1.0. Ya se pueden crear ejercicios y rutinas propias, registrar entrenamientos y cargar los pesos de varios gimnasios; el algoritmo está probado, pero todavía no conectado a la pantalla de entrenamiento.
+LemonPie está en camino a su versión 1.0. Ya se puede entrenar con ella: abre con la rutina del día, propone el peso de cada ejercicio y avisa cuando termina el descanso. Falta poder ver el historial y respaldar los datos.
 
 | Etapa | Contenido | Estado |
 |---|---|---|
@@ -50,7 +50,7 @@ LemonPie está en camino a su versión 1.0. Ya se pueden crear ejercicios y ruti
 | 1 | Algoritmo Squeeze | Lista |
 | 2 | Diseño de la interfaz | Lista |
 | 3 | Ejercicios y rutinas | Lista |
-| 4 | Entrenamiento guiado | Pendiente |
+| 4 | Entrenamiento guiado | Lista |
 | 5 | Historial y respaldo | Pendiente |
 | 6 | Publicación de la versión 1.0 | Pendiente |
 
