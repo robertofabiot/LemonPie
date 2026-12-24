@@ -47,6 +47,14 @@ class LemonPieRepository @Inject constructor(
         routineDao.insertRoutineExercise(routineExercise)
     }
 
+    suspend fun changeTargetSets(routineExerciseId: Int, change: Int) {
+        routineDao.changeTargetSets(routineExerciseId, change, MAX_SETS)
+    }
+
+    suspend fun changeTargetReps(routineExerciseId: Int, change: Int) {
+        routineDao.changeTargetReps(routineExerciseId, change, MAX_REPS)
+    }
+
     suspend fun reorderExercises(routineExerciseIds: List<Int>) = routineDao.reorderExercises(routineExerciseIds)
 
     // --- Ejercicios ---
@@ -134,5 +142,7 @@ class LemonPieRepository @Inject constructor(
     private companion object {
         const val DEFAULT_SETS = 3
         const val DEFAULT_REPS = 10
+        const val MAX_SETS = 20
+        const val MAX_REPS = 100
     }
 }

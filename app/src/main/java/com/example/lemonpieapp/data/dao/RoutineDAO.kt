@@ -55,6 +55,13 @@ interface RoutineDao {
     @Delete
     suspend fun deleteRoutineExercise(routineExercise: RoutineExercise): Int
 
+    // Suman sobre el valor guardado, y no sobre el que se ve, para no perder pasos al ir rápido.
+    @Query("UPDATE routine_exercises SET targetSets = MIN(MAX(targetSets + :change, 1), :max) WHERE id = :id")
+    suspend fun changeTargetSets(id: Int, change: Int, max: Int): Int
+
+    @Query("UPDATE routine_exercises SET targetReps = MIN(MAX(targetReps + :change, 1), :max) WHERE id = :id")
+    suspend fun changeTargetReps(id: Int, change: Int, max: Int): Int
+
     @Query("UPDATE routine_exercises SET orderIndex = :orderIndex WHERE id = :id")
     suspend fun setOrderIndex(id: Int, orderIndex: Int): Int
 

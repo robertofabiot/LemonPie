@@ -156,6 +156,17 @@ class DatabaseTest {
     }
 
     @Test
+    fun `las series y repeticiones no salen de sus limites`() = runBlocking {
+        val id = planned().first().routineExercise.id
+        repository.changeTargetSets(id, -10)
+        repository.changeTargetReps(id, +500)
+
+        val goal = planned().first().routineExercise
+        assertEquals(1, goal.targetSets)
+        assertEquals(100, goal.targetReps)
+    }
+
+    @Test
     fun `borrar un ejercicio lo quita de las rutinas y archiva solo si tiene historial`() = runBlocking {
         val sessionId = repository.createWorkoutSession(routineId = 1)
         registerSet(sessionId, exerciseId = 1)
