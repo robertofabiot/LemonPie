@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExercise
+import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import com.example.lemonpieapp.domain.WeekDay
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,6 +16,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** Una rutina con lo que hay que hacer en ella. */
+data class RoutinePlan(val routine: Routine, val exercises: List<RoutineExerciseWithExercise>)
 
 @HiltViewModel
 class RoutinesViewModel @Inject constructor(private val repository: LemonPieRepository) : ViewModel() {

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
+import com.example.lemonpieapp.domain.PlannedExercise
 import com.example.lemonpieapp.ui.components.LemonButton
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.ListRow
@@ -49,10 +50,11 @@ import com.example.lemonpieapp.ui.components.TabTitle
 import com.example.lemonpieapp.ui.components.Title
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.sharedName
+import com.example.lemonpieapp.ui.formatWeight
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
 import com.example.lemonpieapp.ui.viewmodels.HomeViewModel
-import com.example.lemonpieapp.ui.viewmodels.RoutinePlan
+import com.example.lemonpieapp.ui.viewmodels.TodayPlan
 
 /** Hoy: primero pregunta qué rutina toca y después la muestra, lista para empezar. */
 @Composable
@@ -107,7 +109,7 @@ private fun RoutinePicker(routines: List<Routine>, onChoose: (Routine) -> Unit, 
 @Composable
 private fun ChosenRoutine(
     routines: List<Routine>,
-    plan: RoutinePlan,
+    plan: TodayPlan,
     onChoose: (Routine) -> Unit,
     onStart: (Int) -> Unit,
     onOpen: (Int) -> Unit
@@ -173,7 +175,7 @@ private fun ChosenRoutine(
                 SoftText("Esta rutina no tiene ejercicios.", Modifier.fillMaxWidth().padding(top = 8.dp))
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = PageFade)) {
-                    items(shown.exercises, key = { it.routineExercise.id }) { PlannedExercise(it) }
+                    items(shown.exercises, key = { it.item.routineExercise.id }) { ExerciseRow(it) }
                 }
             }
         }
@@ -181,10 +183,14 @@ private fun ChosenRoutine(
 }
 
 @Composable
-private fun PlannedExercise(item: RoutineExerciseWithExercise) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 13.dp)) {
-        Text(item.exercise.name, style = MaterialTheme.typography.titleLarge)
-        SoftText(item.goal, Modifier.padding(top = 2.dp))
+private fun ExerciseRow(planned: PlannedExercise) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(planned.item.exercise.name, style = MaterialTheme.typography.titleLarge)
+            SoftText(planned.item.goal, Modifier.padding(top = 2.dp))
+        }
+        // La primera vez no hay peso todavía: se elige al empezar.
+        planned.weight?.let { Text(formatWeight(it), style = MaterialTheme.typography.titleLarge) }
     }
 }
 

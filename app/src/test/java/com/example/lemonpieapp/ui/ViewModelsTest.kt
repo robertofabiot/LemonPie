@@ -17,6 +17,7 @@ import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
+import com.example.lemonpieapp.ui.viewmodels.HomeViewModel
 import com.example.lemonpieapp.ui.viewmodels.RoutineViewModel
 import com.example.lemonpieapp.ui.viewmodels.WorkoutState
 import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
@@ -119,6 +120,23 @@ class ViewModelsTest {
         val state = viewModel.state.await { state -> state.gym.unitSystem == UnitSystem.LB && state.equipment.any { it.type.name == "Hammer" } }
         assertEquals("Casa", state.gym.name)
         assertEquals(LoadType.PLATE_LOADED, state.equipment.single { it.type.name == "Hammer" }.type.loadType)
+    }
+
+    // --- Hoy ---
+
+    private fun homeViewModel() = HomeViewModel(repository, SavedStateHandle())
+
+    @Test
+    fun `hoy muestra el peso que toca en cada ejercicio`() = runBlocking {
+        val home = homeViewModel()
+        home.choose(repository.routines.first().first())
+        assertEquals(listOf(null, null, null), home.state.await { it.chosen != null }.chosen!!.exercises.map { it.weight })
+
+        val workout = workoutViewModel()
+        workout.start(80.0)
+        workout.saveSet(rir = 0)
+        val exercises = home.state.await { state -> state.chosen!!.exercises.any { it.weight != null } }.chosen!!.exercises
+        assertEquals(listOf(kg(82.5), null, null), exercises.map { it.weight })
     }
 
     // --- Entrenamiento ---
