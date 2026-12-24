@@ -178,7 +178,8 @@ Una rutina no repite ejercicios, y varias pueden tener el mismo día. Borrar un 
 - [x] Actualizar [FasesFuturas.md](FasesFuturas.md) y agregar capturas y descarga al README.
 - [x] Archivo de licencia MIT.
 - [x] Dejar preparada la firma. La versión de prueba se instala como otra app, para no tocar los datos de la publicada.
-- [ ] Crear la clave y publicar la 1.0 en GitHub Releases, con los pasos de [Publicar.md](Publicar.md).
+- [x] Crear la clave y publicar la 1.0 beta en GitHub Releases, con los pasos de [Publicar.md](Publicar.md).
+- [ ] Publicar la 1.0 después de la prueba en el teléfono, prevista para enero de 2027.
 
 ## Orden
 

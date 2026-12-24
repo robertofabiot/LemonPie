@@ -34,3 +34,5 @@ Android solo actualiza una app si la versión nueva está firmada con la misma c
    cp app/build/outputs/apk/release/app-release.apk LemonPie-1.0.apk
    gh release create v1.0 LemonPie-1.0.apk --title "LemonPie 1.0" --generate-notes
    ```
+
+   Una beta lleva además `--prerelease`, para que GitHub no la muestre como la última versión.
