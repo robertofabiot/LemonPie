@@ -18,12 +18,37 @@ class NightFlowTest : AppTest() {
         icons().isAppearanceLightStatusBars == areDark && icons().isAppearanceLightNavigationBars == areDark
     }
 
-    @Test
-    @Config(qualifiers = "+night")
-    fun `en oscuro los iconos del sistema son claros`() = waitForDarkIcons(false)
+    private fun startResting() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Empuje")
+        waitFor("Empezar")
+        tap("Empezar")
+        waitFor("Primera vez: elige con qué peso empezar.")
+        tap("Empezar con 20\u00A0kg")
+        waitForLabel("Podía hacer 1 más. Anotar serie")
+        tapLabel("Podía hacer 1 más. Anotar serie")
+        waitFor("Saltar")
+    }
 
     @Test
-    fun `en claro los iconos del sistema son oscuros`() = waitForDarkIcons(true)
+    @Config(qualifiers = "+night")
+    fun `en oscuro los iconos del sistema son claros salvo sobre el amarillo`() {
+        waitForDarkIcons(false)
+        startResting()
+        waitForDarkIcons(true)
+        tap("Saltar")
+        waitForDarkIcons(false)
+    }
+
+    @Test
+    fun `en claro los iconos del sistema son siempre oscuros`() {
+        waitForDarkIcons(true)
+        startResting()
+        waitForDarkIcons(true)
+        tap("Saltar")
+        waitFor("Saltar", times = 0)
+        waitForDarkIcons(true)
+    }
 
     @Test
     fun `la app se abre en claro con el mismo fondo que muestra el sistema`() =

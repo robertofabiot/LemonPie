@@ -56,6 +56,7 @@ import com.example.lemonpieapp.ui.components.IconAction
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.PageMargin
 import com.example.lemonpieapp.ui.components.RollingNumber
+import com.example.lemonpieapp.ui.components.SystemIconsOnLemon
 import com.example.lemonpieapp.ui.components.TextAction
 import com.example.lemonpieapp.ui.components.Title
 import com.example.lemonpieapp.ui.components.circleReveal
@@ -134,6 +135,10 @@ private fun RestContent(
     }
     // Redondea hacia arriba: el reloj llega a 0:00 justo cuando termina.
     val seconds by remember { derivedStateOf { ((current.endsAt - now + 999) / 1000).coerceAtLeast(0) } }
+
+    val reachesTop by remember { derivedStateOf { level > 0.98f } }
+    val reachesBottom by remember { derivedStateOf { level > 0.02f } }
+    SystemIconsOnLemon(top = isRunning && reachesTop, bottom = isRunning && reachesBottom)
 
     val paper = Paper
     val lemon = Lemon
@@ -218,6 +223,7 @@ fun FinishLayer(isVisible: Boolean, from: Offset, onDone: () -> Unit) {
             delay(120)
             pie.animateTo(1f, Motion.bounce())
         }
+        SystemIconsOnLemon(top = true, bottom = true)
         OnLemon {
             Box(
                 Modifier
