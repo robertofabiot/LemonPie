@@ -145,7 +145,7 @@ fun TitleField(id: Int, name: String, onRename: (String) -> Unit, label: String,
     var text by rememberSaveable(id) { mutableStateOf(name) }
     PlainField(
         text, { text = it; onRename(it) }, label,
-        Modifier.padding(top = 12.dp).width(IntrinsicSize.Min).sharedName(sharedKey),
+        Modifier.padding(top = 12.dp).width(IntrinsicSize.Max).sharedName(sharedKey),
         placeholder = "Nombre"
     )
 }
@@ -159,7 +159,7 @@ fun UndoNotice(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) 
     }
 }
 
-/** Un texto que se edita donde está, sin caja alrededor. */
+/** Un texto que se edita donde está, sin caja alrededor. Si es largo, sigue en otra línea. */
 @Composable
 fun PlainField(
     value: String,
@@ -173,10 +173,10 @@ fun PlainField(
 ) {
     BasicTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(it.replace("\n", "")) },
         modifier = modifier.semantics { contentDescription = label },
         textStyle = style.copy(color = Ink),
-        singleLine = true,
+        singleLine = keyboardType == KeyboardType.Decimal,
         cursorBrush = SolidColor(Ink),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences, keyboardType = keyboardType, imeAction = ImeAction.Done
