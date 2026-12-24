@@ -225,7 +225,7 @@ fun PromptPage(
     ) {
         PlainField(
             value, onValueChange, placeholder,
-            Modifier.fillMaxWidth().padding(top = 14.dp).focusRequester(focus),
+            Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
             style, placeholder, keyboardType, confirmOnce
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = PageFade), content = options)
