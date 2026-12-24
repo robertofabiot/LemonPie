@@ -277,6 +277,27 @@ class ViewModelsTest {
         assertEquals(0.0, savedSets(id).single().weightUsed, 0.0)
     }
 
+    @Test
+    fun `sin peso la proxima vez pide una repeticion mas si se cumplio el objetivo`() = runBlocking {
+        val id = repository.createExercise("Fondos", equipmentTypeId = 6, isUnilateral = false)
+        repository.addExerciseToRoutine(2, id)
+        suspend fun nextTarget() = repository.getPlan(2).first().single().item.routineExercise.targetReps
+        val viewModel = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 2)))
+
+        viewModel.training()
+        viewModel.saveSet(rir = 0)
+        // El objetivo de hoy no cambia a mitad del entrenamiento.
+        assertEquals(10, viewModel.training { it.setNumber == 2 }.targetReps)
+        assertEquals(11, nextTarget())
+
+        viewModel.rest.await { true }
+        viewModel.correctLastSet()
+        viewModel.changeReps(-1)
+        viewModel.saveSet(rir = 0)
+        viewModel.training { it.setNumber == 2 }
+        assertEquals(10, nextTarget())
+    }
+
     // --- Rutinas y ejercicios ---
 
     @Test

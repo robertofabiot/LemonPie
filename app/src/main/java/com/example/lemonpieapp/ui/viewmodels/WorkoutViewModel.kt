@@ -126,6 +126,9 @@ class WorkoutViewModel @Inject constructor(
                 records[records.indexOf(corrected)] = record
                 correcting = null
             }
+            if (shown.weights.isEmpty()) {
+                repository.progressTargetReps(routineId, records.filter { it.exerciseId == shown.exerciseId })
+            }
             val isFinished = current == null
             if (isFinished) repository.finishWorkoutSession(record.sessionId)
             showCurrentSet()

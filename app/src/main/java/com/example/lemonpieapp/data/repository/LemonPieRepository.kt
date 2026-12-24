@@ -15,6 +15,7 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WorkoutSession
 import com.example.lemonpieapp.domain.PlannedExercise
+import com.example.lemonpieapp.domain.Squeeze
 import com.example.lemonpieapp.domain.WeekDay
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.domain.availableWeights
@@ -145,6 +146,16 @@ class LemonPieRepository @Inject constructor(
 
     suspend fun updateSetRecord(setRecord: SetRecord) {
         workoutDao.updateSetRecord(setRecord)
+    }
+
+    /**
+     * Un ejercicio sin peso progresa en repeticiones: deja en la rutina el objetivo para la próxima
+     * vez. Se calcula con todas las series de la sesión, así que corregir una también lo corrige.
+     */
+    suspend fun progressTargetReps(routineId: Int, sets: List<SetRecord>) {
+        val first = sets.firstOrNull() ?: return
+        val reps = Squeeze.nextTargetReps(sets.map { it.repsCompleted }, first.targetReps) ?: return
+        routineDao.setTargetReps(routineId, first.exerciseId, reps.coerceAtMost(MAX_REPS))
     }
 
     // --- Gimnasios e inventario ---
