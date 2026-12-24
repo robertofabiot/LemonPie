@@ -46,4 +46,35 @@ class BackupFlowTest : AppTest() {
         tapAndChoose("Exportar datos", File(folder.root, "carpeta/que/no/existe.json"))
         waitFor("No se pudo guardar el archivo.")
     }
+
+    @Test
+    fun `se importa un respaldo despues de confirmarlo`() {
+        val file = folder.newFile("copia.json")
+        openSettings()
+        tapAndChoose("Exportar datos", file)
+        waitFor("Datos exportados.")
+        tapLabel("Más descanso")
+        waitFor("1:45")
+
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, tapAndChoose("Importar datos", file).action)
+        waitFor("¿Reemplazar tus datos?")
+        tap("Cancelar")
+        waitFor("¿Reemplazar tus datos?", times = 0)
+        waitFor("1:45")
+
+        tapAndChoose("Importar datos", file)
+        waitFor("¿Reemplazar tus datos?")
+        tap("Importar")
+        waitFor("Datos importados.")
+        waitFor("1:30")
+    }
+
+    @Test
+    fun `un archivo cualquiera se rechaza y lo dice`() {
+        val file = folder.newFile("foto.jpg")
+        file.writeText("no es un respaldo")
+        openSettings()
+        tapAndChoose("Importar datos", file)
+        waitFor("Ese archivo no es un respaldo de LemonPie, o está dañado.")
+    }
 }
