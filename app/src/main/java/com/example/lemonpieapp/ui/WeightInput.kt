@@ -1,5 +1,6 @@
 package com.example.lemonpieapp.ui
 
+import com.example.lemonpieapp.domain.Weight
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -10,3 +11,6 @@ fun parseWeight(text: String): Double? =
 /** Un peso como se lee en la app: con coma y sin ceros de más. */
 fun formatWeight(value: Double): String =
     BigDecimal(value).setScale(3, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString().replace('.', ',')
+
+/** Un peso con su unidad: "62,5 kg". El espacio no deja que la unidad quede sola en otra línea. */
+fun formatWeight(weight: Weight): String = "${formatWeight(weight.value)}\u00A0${weight.unit.label}"

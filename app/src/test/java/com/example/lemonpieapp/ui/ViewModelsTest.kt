@@ -126,6 +126,13 @@ class ViewModelsTest {
 
     private fun workoutViewModel() = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 1)))
 
+    /** Espera la primera serie y, como nunca se hizo el ejercicio, elige con qué peso empezar. */
+    private suspend fun WorkoutViewModel.start(weight: Double = 20.0): WorkoutState.Training {
+        assertTrue(training().mustChooseWeight)
+        chooseWeight(kg(weight))
+        return training()
+    }
+
     private suspend fun WorkoutViewModel.training(condition: (WorkoutState.Training) -> Boolean = { true }) =
         state.await { it is WorkoutState.Training && condition(it) } as WorkoutState.Training
 
@@ -135,7 +142,7 @@ class ViewModelsTest {
     @Test
     fun `anotar una serie la guarda, empieza el descanso y prepara la siguiente`() = runBlocking {
         val viewModel = workoutViewModel()
-        val first = viewModel.training()
+        val first = viewModel.start()
         viewModel.changeWeight(up = true)
         viewModel.changeReps(-2)
         viewModel.saveSet(rir = 2)
@@ -152,7 +159,7 @@ class ViewModelsTest {
     @Test
     fun `el entrenamiento se guarda recien con la primera serie`() = runBlocking {
         val viewModel = workoutViewModel()
-        viewModel.training()
+        viewModel.start()
         assertTrue(db.workoutDao().getSessions().isEmpty())
 
         viewModel.saveSet(rir = 1)
@@ -165,7 +172,7 @@ class ViewModelsTest {
         val dumbbells = repository.createExercise("Vuelos", equipmentTypeId = 3, isUnilateral = false)
         repository.addExerciseToRoutine(2, dumbbells)
         val viewModel = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 2)))
-        viewModel.training()
+        viewModel.start()
 
         // Las mancuernas del gimnasio llegan hasta 30 kg.
         repeat(40) { viewModel.changeWeight(up = true) }
@@ -175,10 +182,19 @@ class ViewModelsTest {
     }
 
     @Test
+    fun `la primera vez no anota nada hasta elegir el peso`() = runBlocking {
+        val viewModel = workoutViewModel()
+        assertNull(viewModel.training().weight)
+        viewModel.changeWeight(up = true)
+        viewModel.saveSet(rir = 1)
+        assertTrue(viewModel.training().mustChooseWeight)
+        assertTrue(db.workoutDao().getSessions().isEmpty())
+    }
+
+    @Test
     fun `cada ejercicio empieza con el peso que propone el algoritmo`() = runBlocking {
         val first = workoutViewModel()
-        first.training()
-        repeat(8) { first.changeWeight(up = true) }
+        first.start(40.0)
         first.saveSet(rir = 2)
         first.training { it.setNumber == 2 }
 
@@ -189,7 +205,7 @@ class ViewModelsTest {
     @Test
     fun `corregir una serie la cambia en lugar de anotar otra`() = runBlocking {
         val viewModel = workoutViewModel()
-        val first = viewModel.training()
+        val first = viewModel.start()
         viewModel.saveSet(rir = 3)
         viewModel.training { it.setNumber == 2 }
         viewModel.rest.await { true }
@@ -210,7 +226,7 @@ class ViewModelsTest {
         val total = repository.getExercisesWithDetailsForRoutine(1).first().sumOf { it.routineExercise.targetSets }
         val viewModel = workoutViewModel()
         repeat(total) { i ->
-            viewModel.training()
+            if (viewModel.training().mustChooseWeight) viewModel.start()
             viewModel.saveSet(rir = 1)
             if (i < total - 1) viewModel.rest.await { true }
             viewModel.endRest()
@@ -233,7 +249,7 @@ class ViewModelsTest {
         assertTrue(fondos.isUnilateral)
         viewModel.saveSet(rir = 1)
 
-        assertEquals(kg(20.0), viewModel.training { it.exerciseId == 1 }.weight)
+        assertTrue(viewModel.training { it.exerciseId == 1 }.mustChooseWeight)
         assertEquals(0.0, savedSets(id).single().weightUsed, 0.0)
     }
 

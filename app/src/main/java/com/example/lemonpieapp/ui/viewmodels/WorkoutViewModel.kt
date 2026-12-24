@@ -28,14 +28,17 @@ sealed interface WorkoutState {
         val exerciseName: String,
         val setNumber: Int,
         val totalSets: Int,
-        /** Null si el ejercicio se hace sin peso. */
+        /** Null si el ejercicio se hace sin peso o si falta elegirlo. */
         val weight: Weight?,
         /** Los pesos que se pueden elegir, de menor a mayor. */
         val weights: List<Weight>,
         val reps: Int,
         val targetReps: Int,
         val isUnilateral: Boolean
-    ) : WorkoutState
+    ) : WorkoutState {
+        /** La primera vez no hay de dónde sacar el peso, así que se pregunta. */
+        val mustChooseWeight: Boolean get() = weight == null && weights.isNotEmpty()
+    }
 
     data object Finished : WorkoutState
 }
@@ -87,6 +90,8 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
+    fun chooseWeight(chosen: Weight) = edit { copy(weight = chosen) }
+
     /** Pasa al siguiente peso que hay en el gimnasio. */
     fun changeWeight(up: Boolean) = edit { copy(weight = weight?.let { weights.step(it, up) }) }
 
@@ -95,7 +100,7 @@ class WorkoutViewModel @Inject constructor(
     /** Anota la serie que se ve y empieza el descanso. Ignora un segundo toque mientras guarda. */
     fun saveSet(rir: Int) {
         val shown = _state.value as? WorkoutState.Training ?: return
-        if (isSaving || _rest.value != null) return
+        if (isSaving || _rest.value != null || shown.mustChooseWeight) return
         isSaving = true
         viewModelScope.launch {
             val corrected = correcting
@@ -159,7 +164,7 @@ class WorkoutViewModel @Inject constructor(
             exerciseName = exercise.name,
             setNumber = set.number,
             totalSets = target.targetSets,
-            weight = if (set.planned.weights.isEmpty()) null else last?.result?.weight ?: set.planned.weight ?: set.planned.weights.first(),
+            weight = if (set.planned.weights.isEmpty()) null else last?.result?.weight ?: set.planned.weight,
             weights = set.planned.weights,
             reps = correcting?.repsCompleted ?: target.targetReps,
             targetReps = target.targetReps,

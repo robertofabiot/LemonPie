@@ -55,16 +55,21 @@ class AppFlowTest {
         waitFor("Press de banca")
         tap("Empezar")
 
+        waitFor("Primera vez: elige con qué peso empezar.")
+        tapLabel("25\u00A0kg")
+        waitFor("Empezar con 25\u00A0kg")
+        tap("Empezar con 25\u00A0kg")
+
         waitForLabel("Serie 1 de 4")
-        assertEquals(1, count("20"))
+        waitFor("25")
         tapLabel("Más peso")
-        waitFor("22,5")
+        waitFor("27,5")
         tapLabel("Podía hacer 2 más. Anotar serie")
 
         waitFor("Sigue la serie 2 de 4")
         tap("Saltar")
         waitForLabel("Serie 2 de 4")
-        waitFor("22,5")
+        waitFor("27,5")
 
         tapLabel("Salir del entrenamiento")
         waitFor("Empezar")
@@ -76,6 +81,8 @@ class AppFlowTest {
         tap("Empuje")
         waitFor("Press de banca")
         tap("Empezar")
+        waitFor("Empezar con 20\u00A0kg")
+        tap("Empezar con 20\u00A0kg")
         waitForLabel("Serie 1 de 4")
 
         compose.mainClock.autoAdvance = false
@@ -183,6 +190,7 @@ class AppFlowTest {
         tap("Espalda"); settle()
         assertEquals(1, count("4 × 9"))
         tap("Empezar"); settle()
+        tap("Empezar con 2,5\u00A0kg"); settle()
         compose.onNodeWithContentDescription("Serie 1 de 4").assertExists()
         assertEquals(1, count("repeticiones por lado"))
     }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,15 +46,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.lemonpieapp.domain.Weight
+import com.example.lemonpieapp.ui.components.LemonButton
 import com.example.lemonpieapp.ui.components.LemonIcons
+import com.example.lemonpieapp.ui.components.LocalPageScope
 import com.example.lemonpieapp.ui.components.Page
 import com.example.lemonpieapp.ui.components.RollingNumber
 import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.StepAction
 import com.example.lemonpieapp.ui.components.Title
+import com.example.lemonpieapp.ui.components.WeightWheel
 import com.example.lemonpieapp.ui.components.numberStyle
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.rememberLast
+import com.example.lemonpieapp.ui.components.sharedName
 import com.example.lemonpieapp.ui.formatWeight
 import com.example.lemonpieapp.ui.theme.Ink
 import com.example.lemonpieapp.ui.theme.Lemon
@@ -85,7 +91,7 @@ fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewMode
         // Mientras otra capa la tapa, un lector de pantalla tampoco debe encontrarla.
         val covered = if (rest != null || isFinished) Modifier.clearAndSetSemantics {} else Modifier
         TrainingLayer(
-            shown, onExit, viewModel::changeWeight, { up -> viewModel.changeReps(if (up) 1 else -1) },
+            shown, onExit, viewModel::chooseWeight, viewModel::changeWeight, { up -> viewModel.changeReps(if (up) 1 else -1) },
             onSave = { rir, center -> tapped = center; viewModel.saveSet(rir) },
             modifier = covered
         )
@@ -104,6 +110,7 @@ fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewMode
 private fun TrainingLayer(
     set: WorkoutState.Training?,
     onExit: () -> Unit,
+    onChoose: (Weight) -> Unit,
     onWeight: (Boolean) -> Unit,
     onReps: (Boolean) -> Unit,
     onSave: (Int, Offset) -> Unit,
@@ -114,28 +121,70 @@ private fun TrainingLayer(
         navigation = LemonIcons.Close,
         navigationLabel = "Salir del entrenamiento",
         onNavigation = onExit,
-        action = { if (set != null) SetCounter(set.setNumber, set.totalSets) }
+        action = { if (set?.mustChooseWeight == false) SetCounter(set.setNumber, set.totalSets) }
     ) {
         if (set == null) return@Page
-        BoxWithConstraints(Modifier.weight(1f)) {
-            // En teléfonos bajos se achican los números antes de tener que deslizar.
-            val numberHeight = ((maxHeight - 400.dp) / 2.4f).coerceIn(68.dp, 120.dp)
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    ExerciseTitle(set.exerciseId, set.exerciseName)
-                    Spacer(Modifier.heightIn(min = numberHeight * 0.3f))
-                    if (set.weight != null) {
-                        BigNumber(formatWeight(set.weight.value), set.weight.kg, set.weight.unit.label, "peso", numberHeight, onWeight)
-                        Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
-                    }
-                    val unit = if (set.isUnilateral) "repeticiones por lado" else "repeticiones"
-                    BigNumber("${set.reps}", set.reps.toDouble(), unit, "repeticiones", numberHeight, onReps)
-                }
-                ReserveChoice(Modifier.padding(top = 20.dp), onSave)
+        AnimatedContent(
+            set,
+            contentKey = { it.mustChooseWeight },
+            transitionSpec = { fadeIn(Motion.pageAfter(Motion.NAME_TRAVEL)) togetherWith fadeOut(Motion.quick()) },
+            label = "serie"
+        ) { shown ->
+            CompositionLocalProvider(LocalPageScope provides this) {
+                if (shown.mustChooseWeight) FirstWeight(shown, onChoose) else SetNumbers(shown, onWeight, onReps, onSave)
             }
+        }
+    }
+}
+
+private fun titleKey(set: WorkoutState.Training) = "serie-${set.exerciseId}"
+private fun weightKey(set: WorkoutState.Training) = "peso-${set.exerciseId}"
+
+/** En teléfonos bajos se achican los números antes de tener que deslizar. */
+private fun numberHeight(available: Dp): Dp = ((available - 400.dp) / 2.4f).coerceIn(68.dp, 120.dp)
+
+/** La primera vez que se hace un ejercicio, el peso lo elige quien entrena. */
+@Composable
+private fun FirstWeight(set: WorkoutState.Training, onChoose: (Weight) -> Unit) {
+    var chosen by remember(set.exerciseId) { mutableStateOf(set.weights.first()) }
+    BoxWithConstraints {
+        val numberHeight = numberHeight(maxHeight)
+        Column(Modifier.fillMaxSize().padding(bottom = 24.dp)) {
+            ExerciseTitle(set)
+            SoftText("Primera vez: elige con qué peso empezar.", Modifier.padding(top = 8.dp))
+            WeightWheel(set.weights, { chosen = it }, numberHeight, Modifier.weight(1f).fillMaxWidth(), weightKey(set))
+            LemonButton("Empezar con ${formatWeight(chosen)}", { onChoose(chosen) })
+        }
+    }
+}
+
+@Composable
+private fun SetNumbers(
+    set: WorkoutState.Training,
+    onWeight: (Boolean) -> Unit,
+    onReps: (Boolean) -> Unit,
+    onSave: (Int, Offset) -> Unit
+) {
+    BoxWithConstraints {
+        val numberHeight = numberHeight(maxHeight)
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                ExerciseTitle(set)
+                Spacer(Modifier.heightIn(min = numberHeight * 0.3f))
+                if (set.weight != null) {
+                    BigNumber(
+                        formatWeight(set.weight.value), set.weight.kg, set.weight.unit.label, "peso", numberHeight, onWeight,
+                        Modifier.sharedName(weightKey(set))
+                    )
+                    Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
+                }
+                val unit = if (set.isUnilateral) "repeticiones por lado" else "repeticiones"
+                BigNumber("${set.reps}", set.reps.toDouble(), unit, "repeticiones", numberHeight, onReps)
+            }
+            ReserveChoice(Modifier.padding(top = 20.dp), onSave)
         }
     }
 }
@@ -151,25 +200,33 @@ private fun SetCounter(number: Int, total: Int) {
 }
 
 @Composable
-private fun ExerciseTitle(id: Int, name: String) {
+private fun ExerciseTitle(set: WorkoutState.Training) {
     AnimatedContent(
-        id to name,
+        set,
         Modifier.fillMaxWidth().padding(top = 14.dp),
         transitionSpec = {
             (slideInHorizontally(Motion.page()) { it / 4 } + fadeIn(Motion.page())) togetherWith
                 (slideOutHorizontally(Motion.page()) { -it / 4 } + fadeOut(Motion.quick()))
         },
-        contentKey = { it.first },
+        contentKey = { it.exerciseId },
         label = "ejercicio"
-    ) { (_, shown) -> Title(shown) }
+    ) { shown -> Title(shown.exerciseName, Modifier.sharedName(titleKey(shown))) }
 }
 
 /** Un número enorme con su unidad y los botones para cambiarlo debajo. */
 @Composable
-private fun BigNumber(text: String, value: Double, unit: String, name: String, height: Dp, onStep: (Boolean) -> Unit) {
+private fun BigNumber(
+    text: String,
+    value: Double,
+    unit: String,
+    name: String,
+    height: Dp,
+    onStep: (Boolean) -> Unit,
+    numberModifier: Modifier = Modifier
+) {
     Column {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            RollingNumber(text, value, numberStyle(text, height, maxWidth), Modifier.offset(x = (-4).dp))
+            RollingNumber(text, value, numberStyle(text, height, maxWidth), Modifier.offset(x = (-4).dp).then(numberModifier))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(unit, Modifier.weight(1f), color = SoftInk, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
