@@ -63,17 +63,17 @@ class DatabaseTest {
         assertEquals(mapOf("Barra" to 1, "Discos" to 7, "Mancuernas" to 12, "Polea" to 10, "Máquina" to 10), weightsByType)
         assertEquals(LoadType.PLATE_LOADED, types.values.single { it.name == "Barra" }.loadType)
         assertEquals(LoadType.BODYWEIGHT, types.values.single { it.name == "Peso corporal" }.loadType)
-        assertEquals(3, repository.getRoutines().size)
-        assertEquals(3, repository.getExercisesWithDetailsForRoutine(1).size)
+        assertEquals(3, repository.routines.first().size)
+        assertEquals(3, repository.getExercisesWithDetailsForRoutine(1).first().size)
     }
 
     @Test
     fun `se pueden borrar todas las rutinas y crear una nueva`() = runBlocking {
-        repository.getRoutines().forEach { repository.removeRoutine(it) }
-        assertTrue(repository.getRoutines().isEmpty())
+        repository.routines.first().forEach { repository.removeRoutine(it) }
+        assertTrue(repository.routines.first().isEmpty())
 
         repository.createNewRoutine("Brazos")
-        assertEquals(listOf("Brazos"), repository.getRoutines().map { it.name })
+        assertEquals(listOf("Brazos"), repository.routines.first().map { it.name })
         assertEquals(1, gyms().size)
     }
 
@@ -82,9 +82,9 @@ class DatabaseTest {
         val sessionId = repository.createWorkoutSession(routineId = 1)
         registerSet(sessionId)
 
-        repository.removeRoutine(repository.getRoutines().first { it.id == 1 })
+        repository.removeRoutine(repository.routines.first().first { it.id == 1 })
 
-        assertFalse(repository.getRoutines().any { it.id == 1 })
+        assertFalse(repository.routines.first().any { it.id == 1 })
         assertTrue(db.routineDao().getRoutineById(1)!!.isArchived)
         assertEquals(1, db.workoutDao().getSetsForExerciseInSession(sessionId, exerciseId = 1).size)
     }
@@ -93,7 +93,7 @@ class DatabaseTest {
     fun `una rutina que solo se abrio se borra del todo`() = runBlocking {
         repository.createWorkoutSession(routineId = 1)
 
-        repository.removeRoutine(repository.getRoutines().first { it.id == 1 })
+        repository.removeRoutine(repository.routines.first().first { it.id == 1 })
 
         assertNull(db.routineDao().getRoutineById(1))
     }

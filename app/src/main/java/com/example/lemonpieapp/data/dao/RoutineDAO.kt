@@ -30,14 +30,14 @@ interface RoutineDao {
     fun getAllEquipmentTypes(): Flow<List<EquipmentType>>
 
     @Query("SELECT * FROM routines WHERE isArchived = 0")
-    suspend fun getActiveRoutines(): List<Routine>
+    fun getActiveRoutines(): Flow<List<Routine>>
 
     @Query("SELECT * FROM routines WHERE id = :routineId")
     suspend fun getRoutineById(routineId: Int): Routine?
 
     @Transaction
     @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId ORDER BY orderIndex ASC")
-    suspend fun getExercisesWithDetailsForRoutine(routineId: Int): List<RoutineExerciseWithExercise>
+    fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>>
 
     @Query("DELETE FROM workout_sessions WHERE routineId = :routineId AND id NOT IN (SELECT sessionId FROM set_records)")
     suspend fun deleteEmptySessions(routineId: Int): Int

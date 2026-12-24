@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.LemonPieApp" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- El fondo es el mismo de la app para que no haya un destello blanco al abrirla. -->
+    <style name="Theme.LemonPieApp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cream</item>
+    </style>
 </resources>

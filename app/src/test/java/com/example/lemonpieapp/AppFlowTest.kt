@@ -1,11 +1,15 @@
 package com.example.lemonpieapp
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -16,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Recorre la app real, con su base de datos y Hilt, desde una instalación limpia.
- * No abre diálogos con campos de texto: en Robolectric nunca terminan de dibujarse.
+ * No abre pantallas con campos de texto: en Robolectric nunca terminan de dibujarse.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi")
@@ -30,23 +34,73 @@ class AppFlowTest {
 
     private fun waitFor(text: String, times: Int = 1) = compose.waitUntil(5_000) { count(text) == times }
 
+    private fun waitForLabel(label: String) =
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().size == 1 }
+
+    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
+
+    private fun tapLabel(label: String) = compose.onNodeWithContentDescription(label).performClick()
+
     @Test
-    fun `una instalacion limpia muestra un solo gimnasio y se puede borrar todo`() {
-        waitFor("Día de Empuje (Push)")
-        repeat(3) { deleted ->
-            compose.onAllNodesWithContentDescription("Borrar rutina").onFirst().performClick()
-            compose.waitUntil(5_000) {
-                compose.onAllNodesWithContentDescription("Borrar rutina").fetchSemanticsNodes().size == 2 - deleted
-            }
+    fun `se entrena desde hoy tocando una sola vez por serie`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Empuje")
+        waitFor("Press de banca")
+        tap("Empezar")
+
+        waitForLabel("Serie 1 de 4")
+        assertEquals(1, count("60"))
+        tapLabel("Más peso")
+        waitFor("62,5")
+        tapLabel("Podía hacer 2 más. Anotar serie")
+
+        waitFor("Sigue la serie 2 de 4")
+        tap("Saltar")
+        waitForLabel("Serie 2 de 4")
+        waitFor("62,5")
+
+        tapLabel("Salir del entrenamiento")
+        waitFor("Empezar")
+    }
+
+    @Test
+    fun `mantener presionado repite el paso y al soltar no suma otro`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Empuje")
+        waitFor("Press de banca")
+        tap("Empezar")
+        waitForLabel("Serie 1 de 4")
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Más repeticiones").performTouchInput { down(center) }
+        repeat(100) { if (count("12") == 0) compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithContentDescription("Más repeticiones").performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(500)
+        assertEquals(1, count("12"))
+    }
+
+    @Test
+    fun `una instalacion limpia se puede vaciar por completo`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Rutinas")
+        listOf("Empuje", "Tirón", "Pierna").forEach { name ->
+            waitFor(name)
+            tap(name)
+            waitFor("Borrar rutina")
+            tap("Borrar rutina")
+            waitFor("¿Borrar $name?")
+            tap("Borrar")
+            waitFor("Borrar rutina", times = 0)
+            waitFor(name, times = 0)
         }
-        waitFor("Aún no hay rutinas. Toca + para crear una.")
+        waitFor("Toca + para crear la primera.")
 
-        compose.onNodeWithContentDescription("Configuración").performClick()
-        waitFor("Principal [KG]")
-        assertEquals(1, count("Perfil Activo: Principal (KG)"))
+        tap("Hoy")
+        waitFor("Aún no tienes rutinas")
+        compose.onNodeWithText("Crear rutina").assertIsDisplayed()
 
-        compose.onAllNodesWithContentDescription("Borrar").onFirst().performClick()
-        waitFor("Perfil Activo: Ninguno")
-        waitFor("Principal [KG]", times = 0)
+        tap("Ajustes")
+        waitFor("Principal")
+        assertEquals(1, count("En uso"))
     }
 }

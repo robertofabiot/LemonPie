@@ -1,0 +1,178 @@
+package com.example.lemonpieapp.ui
+
+import android.app.Application
+import androidx.lifecycle.SavedStateHandle
+import androidx.room.Room
+import com.example.lemonpieapp.data.AppDatabase
+import com.example.lemonpieapp.data.DatabaseSeed
+import com.example.lemonpieapp.data.entities.Inventory
+import com.example.lemonpieapp.data.entities.LoadType
+import com.example.lemonpieapp.data.entities.SetRecord
+import com.example.lemonpieapp.data.entities.UnitSystem
+import com.example.lemonpieapp.data.entities.WeightUnit
+import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.ui.viewmodels.GymState
+import com.example.lemonpieapp.ui.viewmodels.GymViewModel
+import com.example.lemonpieapp.ui.viewmodels.WorkoutState
+import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class ViewModelsTest {
+
+    private lateinit var db: AppDatabase
+    private lateinit var repository: LemonPieRepository
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
+            .addCallback(DatabaseSeed)
+            .allowMainThreadQueries()
+            .build()
+        repository = LemonPieRepository(db.routineDao(), db.workoutDao(), db.inventoryDao())
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        Dispatchers.resetMain()
+    }
+
+    private suspend fun <T : Any> Flow<T?>.await(condition: (T) -> Boolean): T =
+        withTimeout(5_000) { first { it != null && condition(it) }!! }
+
+    // --- Gimnasio ---
+
+    private fun gymViewModel(id: Int) = GymViewModel(repository, SavedStateHandle(mapOf("gymId" to id)))
+
+    private fun GymState.weights(): List<Inventory> = equipment.flatMap { it.weights }
+
+    @Test
+    fun `un gimnasio solo muestra sus propios pesos`() = runBlocking {
+        repository.createGymProfile("Casa", UnitSystem.KG)
+        val casa = repository.getAllGymProfiles().first().single { it.name == "Casa" }
+        val viewModel = gymViewModel(casa.id)
+        val shown = CopyOnWriteArrayList<GymState>()
+        val collector = launch(Dispatchers.IO) { viewModel.state.collect { if (it != null) shown += it } }
+
+        // Cada cambio en la tabla vuelve a emitir todas las lecturas que sigan abiertas.
+        repeat(10) { i ->
+            val weight = 1.0 + i
+            repository.addInventory(Inventory(gymProfileId = 1, equipmentTypeId = 3, weightValue = 100 + weight, unit = WeightUnit.KG))
+            viewModel.addWeight(equipmentTypeId = 3, value = weight, unit = WeightUnit.KG)
+            viewModel.state.await { state -> state.weights().any { it.weightValue == weight } }
+        }
+        collector.cancel()
+
+        assertTrue(shown.flatMap { it.weights() }.all { it.gymProfileId == casa.id })
+    }
+
+    @Test
+    fun `los pesos se ordenan por lo que pesan aunque mezclen unidades`() = runBlocking {
+        repository.createGymProfile("Casa", UnitSystem.HYBRID)
+        val viewModel = gymViewModel(repository.getAllGymProfiles().first().single { it.name == "Casa" }.id)
+        viewModel.addWeight(3, 20.0, WeightUnit.KG)
+        viewModel.addWeight(3, 25.0, WeightUnit.LB)
+        viewModel.addWeight(3, 10.0, WeightUnit.KG)
+
+        val state = viewModel.state.await { it.weights().size == 3 }
+        assertEquals(listOf(10.0, 25.0, 20.0), state.weights().map { it.weightValue })
+    }
+
+    @Test
+    fun `los cambios del gimnasio se guardan al hacerlos y un nombre vacio no`() = runBlocking {
+        val viewModel = gymViewModel(1)
+        viewModel.rename("Casa ")
+        viewModel.rename("")
+        viewModel.setUnits(UnitSystem.LB)
+        viewModel.addEquipment(" Hammer ", usesPlates = true) {}
+
+        val state = viewModel.state.await { state -> state.gym.unitSystem == UnitSystem.LB && state.equipment.any { it.type.name == "Hammer" } }
+        assertEquals("Casa", state.gym.name)
+        assertEquals(LoadType.PLATE_LOADED, state.equipment.single { it.type.name == "Hammer" }.type.loadType)
+    }
+
+    // --- Entrenamiento ---
+
+    private fun workoutViewModel() = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 1)))
+
+    private suspend fun WorkoutViewModel.training(condition: (WorkoutState.Training) -> Boolean = { true }) =
+        state.await { it is WorkoutState.Training && condition(it) } as WorkoutState.Training
+
+    private suspend fun savedSets(exerciseId: Int): List<SetRecord> =
+        db.workoutDao().getSetsForExerciseInSession(sessionId = 1, exerciseId = exerciseId)
+
+    @Test
+    fun `anotar una serie la guarda, empieza el descanso y prepara la siguiente`() = runBlocking {
+        val viewModel = workoutViewModel()
+        val first = viewModel.training()
+        viewModel.changeWeight(1)
+        viewModel.changeReps(-2)
+        viewModel.saveSet(rir = 2)
+        viewModel.saveSet(rir = 0) // Un segundo toque no anota otra serie
+
+        val next = viewModel.training { it.setNumber == 2 }
+        assertEquals(first.weight + 2.5, next.weight, 0.0)
+        assertEquals(first.reps, next.reps)
+        assertNotNull(viewModel.rest.await { true })
+        val saved = savedSets(first.exerciseId).single()
+        assertEquals(listOf(first.weight + 2.5, first.reps - 2, 2), listOf(saved.weightUsed, saved.repsCompleted, saved.rir))
+    }
+
+    @Test
+    fun `corregir una serie la cambia en lugar de anotar otra`() = runBlocking {
+        val viewModel = workoutViewModel()
+        val first = viewModel.training()
+        viewModel.saveSet(rir = 3)
+        viewModel.training { it.setNumber == 2 }
+        viewModel.rest.await { true }
+
+        viewModel.correctLastSet()
+        assertEquals(1, viewModel.training { it.setNumber == 1 }.setNumber)
+        viewModel.changeReps(-3)
+        viewModel.saveSet(rir = 0)
+        viewModel.training { it.setNumber == 2 }
+
+        val saved = savedSets(first.exerciseId).single()
+        assertEquals(first.reps - 3, saved.repsCompleted)
+        assertEquals(0, saved.rir)
+    }
+
+    @Test
+    fun `al anotar la ultima serie termina el entrenamiento`() = runBlocking {
+        val total = repository.getExercisesWithDetailsForRoutine(1).first().sumOf { it.routineExercise.targetSets }
+        val viewModel = workoutViewModel()
+        repeat(total) { i ->
+            viewModel.training()
+            viewModel.saveSet(rir = 1)
+            if (i < total - 1) viewModel.rest.await { true }
+            viewModel.endRest()
+        }
+
+        viewModel.state.await { it is WorkoutState.Finished }
+        assertEquals(total, (1..20).sumOf { savedSets(it).size })
+    }
+}
