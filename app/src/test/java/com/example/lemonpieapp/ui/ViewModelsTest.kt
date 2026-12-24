@@ -214,8 +214,8 @@ class ViewModelsTest {
 
     private fun kg(value: Double) = Weight(value, WeightUnit.KG)
 
-    private fun workoutViewModel(routineId: Int = 1) =
-        WorkoutViewModel(repository, settings, RestAlarm(RuntimeEnvironment.getApplication()), SavedStateHandle(mapOf("routineId" to routineId)))
+    private fun workoutViewModel(routineId: Int = 1, saved: SavedStateHandle = SavedStateHandle(mapOf("routineId" to routineId))) =
+        WorkoutViewModel(repository, settings, RestAlarm(RuntimeEnvironment.getApplication()), saved)
 
     /** Espera la primera serie y, como nunca se hizo el ejercicio, elige con qué peso empezar. */
     private suspend fun WorkoutViewModel.start(weight: Double = 20.0): WorkoutState.Training {
@@ -424,6 +424,20 @@ class ViewModelsTest {
         assertEquals(kg(57.5), after.training { it.setNumber == 3 }.weight)
         assertEquals(listOf(10, 4), savedSets(1).map { it.repsCompleted })
         assertEquals(1, db.workoutDao().getSessions().size)
+    }
+
+    @Test
+    fun `si el sistema cierra la app el descanso sigue corriendo`() = runBlocking {
+        val saved = SavedStateHandle(mapOf("routineId" to 1))
+        val before = workoutViewModel(saved = saved)
+        before.start()
+        before.saveSet(rir = 0)
+        val rest = before.rest.await { true }
+
+        val after = workoutViewModel(saved = saved)
+        assertEquals(rest, after.rest.value)
+        after.endRest()
+        assertNull(workoutViewModel(saved = saved).rest.value)
     }
 
     @Test

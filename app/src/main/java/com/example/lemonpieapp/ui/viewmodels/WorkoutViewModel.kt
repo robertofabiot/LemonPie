@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.Serializable
 import javax.inject.Inject
 
 sealed interface WorkoutState {
@@ -55,14 +56,14 @@ sealed interface WorkoutState {
  * Un descanso en curso. Guarda la hora en que termina, y no los segundos que faltan, para que
  * siga siendo exacto si la app pasa a segundo plano. Las horas son de [SystemClock.elapsedRealtime].
  */
-data class Rest(val endsAt: Long, val totalMillis: Long)
+data class Rest(val endsAt: Long, val totalMillis: Long) : Serializable
 
 @HiltViewModel
 class WorkoutViewModel @Inject constructor(
     private val repository: LemonPieRepository,
     private val settings: Settings,
     private val alarm: RestAlarm,
-    savedState: SavedStateHandle
+    private val savedState: SavedStateHandle
 ) : ViewModel() {
 
     private val routineId: Int = checkNotNull(savedState["routineId"])
@@ -88,7 +89,8 @@ class WorkoutViewModel @Inject constructor(
     private val _state = MutableStateFlow<WorkoutState>(WorkoutState.Loading)
     val state: StateFlow<WorkoutState> = _state
 
-    private val _rest = MutableStateFlow<Rest?>(null)
+    /** Se guarda aparte para que siga corriendo si el sistema cierra la app a mitad del descanso. */
+    private val _rest = MutableStateFlow(savedState.get<Rest>(REST)?.takeIf { it.endsAt > SystemClock.elapsedRealtime() })
     val rest: StateFlow<Rest?> = _rest
 
     init {
@@ -186,6 +188,7 @@ class WorkoutViewModel @Inject constructor(
         if (rest != null) alarm.schedule(rest.endsAt, describeNext())
         // Si terminó solo, el aviso está por salir y no hay que quitarlo.
         else if (before != null && before.endsAt > SystemClock.elapsedRealtime()) alarm.cancel()
+        savedState[REST] = rest
         _rest.value = rest
     }
 
@@ -223,5 +226,9 @@ class WorkoutViewModel @Inject constructor(
 
     private data class PlannedSet(val planned: PlannedExercise, val number: Int) {
         fun matches(record: SetRecord) = record.exerciseId == planned.item.exercise.id && record.setNumber == number
+    }
+
+    private companion object {
+        const val REST = "rest"
     }
 }
