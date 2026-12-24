@@ -61,7 +61,8 @@ fun RollingNumber(
                 },
                 label = "dígito"
             ) { digit ->
-                val slot = if (digitWidth != null && index > text.indexOf(':') && digit.char?.isDigit() == true) Modifier.width(digitWidth) else Modifier
+                val isSeconds = index > text.indexOf(':') && digit.char?.isDigit() == true
+                val slot = if (digitWidth != null && isSeconds) Modifier.width(digitWidth) else Modifier
                 Box(slot, contentAlignment = Alignment.Center) {
                     Text(digit.char?.toString().orEmpty(), style = style, maxLines = 1, softWrap = false)
                 }
