@@ -1,9 +1,12 @@
 package com.example.lemonpieapp.domain
 
+import com.example.lemonpieapp.data.entities.SetRecord
 import kotlin.math.abs
 
 /** Lo que se anotó al terminar una serie. */
 data class SetResult(val weight: Weight, val reps: Int, val rir: Int)
+
+val SetRecord.result: SetResult get() = SetResult(Weight(weightUsed, unit), repsCompleted, rir)
 
 /**
  * El algoritmo de LemonPie: decide el próximo peso a partir de lo que se hizo la última vez.

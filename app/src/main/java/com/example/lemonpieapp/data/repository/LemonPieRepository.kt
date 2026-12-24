@@ -14,8 +14,20 @@ import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WorkoutSession
+import com.example.lemonpieapp.domain.PlannedExercise
 import com.example.lemonpieapp.domain.WeekDay
+import com.example.lemonpieapp.domain.Weight
+import com.example.lemonpieapp.domain.availableWeights
+import com.example.lemonpieapp.domain.genericWeights
+import com.example.lemonpieapp.domain.planExercise
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 
 class LemonPieRepository @Inject constructor(
@@ -89,6 +101,31 @@ class LemonPieRepository @Inject constructor(
     suspend fun removeExercise(exerciseId: Int) = routineDao.removeExercise(exerciseId)
 
     // --- Entrenamiento ---
+    /** Los ejercicios de la rutina, en orden, con el peso que toca en el gimnasio en uso. */
+    fun getPlan(routineId: Int): Flow<List<PlannedExercise>> = combine(
+        routineDao.getExercisesWithDetailsForRoutine(routineId),
+        workoutDao.getLastSets(routineId),
+        activeWeights
+    ) { exercises, lastSets, weights ->
+        val setsByExercise = lastSets.groupBy { it.record.exerciseId }
+        exercises.map { planExercise(it, weights[it.exercise.equipmentTypeId].orEmpty(), setsByExercise[it.exercise.id].orEmpty()) }
+    }.flowOn(Dispatchers.Default)
+
+    /** Los pesos que se pueden armar en el gimnasio en uso, por tipo de equipo. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val activeWeights: Flow<Map<Int, List<Weight>>> =
+        inventoryDao.observeActiveGymProfile().distinctUntilChanged().flatMapLatest { gym ->
+            val inventory = if (gym == null) flowOf(emptyList()) else inventoryDao.getInventoryForProfile(gym.id)
+            combine(inventory, routineDao.getAllEquipmentTypes()) { items, types ->
+                val byType = items.groupBy({ it.equipmentTypeId }, { Weight(it.weightValue, it.unit) })
+                val plates = types.filter { it.loadType == LoadType.PLATES }.flatMap { byType[it.id].orEmpty() }
+                types.filter { it.loadType != LoadType.BODYWEIGHT }.associate { type ->
+                    type.id to availableWeights(type.loadType, byType[type.id].orEmpty(), plates)
+                        .ifEmpty { genericWeights(gym?.unitSystem ?: UnitSystem.KG) }
+                }
+            }
+        }
+
     suspend fun createWorkoutSession(routineId: Int): Int {
         val session = WorkoutSession(
             routineId = routineId,
