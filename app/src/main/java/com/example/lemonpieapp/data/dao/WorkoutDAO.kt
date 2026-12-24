@@ -1,6 +1,7 @@
 package com.example.lemonpieapp.data.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
@@ -58,6 +59,12 @@ interface WorkoutDao {
 
     @Update
     suspend fun updateSetRecord(setRecord: SetRecord): Int
+
+    @Delete
+    suspend fun deleteSetRecord(setRecord: SetRecord): Int
+
+    @Query("DELETE FROM workout_sessions WHERE id = :sessionId AND id NOT IN (SELECT sessionId FROM set_records)")
+    suspend fun deleteSessionIfEmpty(sessionId: Int): Int
 
     @Query("SELECT * FROM set_records WHERE sessionId = :sessionId AND exerciseId = :exerciseId ORDER BY setNumber")
     suspend fun getSetsForExerciseInSession(sessionId: Int, exerciseId: Int): List<SetRecord>

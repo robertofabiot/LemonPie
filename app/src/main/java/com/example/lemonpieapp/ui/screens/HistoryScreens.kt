@@ -18,6 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -28,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.domain.WeightBlock
+import com.example.lemonpieapp.ui.components.ConfirmDelete
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.ListRow
 import com.example.lemonpieapp.ui.components.Page
@@ -36,6 +40,7 @@ import com.example.lemonpieapp.ui.components.ReserveChoice
 import com.example.lemonpieapp.ui.components.SetNumbers
 import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.TabTitle
+import com.example.lemonpieapp.ui.components.TextAction
 import com.example.lemonpieapp.ui.components.Title
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.rememberLast
@@ -44,6 +49,7 @@ import com.example.lemonpieapp.ui.formatDate
 import com.example.lemonpieapp.ui.formatDay
 import com.example.lemonpieapp.ui.formatMonth
 import com.example.lemonpieapp.ui.formatWeight
+import com.example.lemonpieapp.ui.theme.SoftInk
 import com.example.lemonpieapp.ui.viewmodels.HistoryViewModel
 import com.example.lemonpieapp.ui.viewmodels.PastWorkoutViewModel
 import com.example.lemonpieapp.ui.viewmodels.SetViewModel
@@ -125,9 +131,14 @@ private fun SetCell(set: SetRecord, onOpen: () -> Unit) {
 }
 
 @Composable
-fun SetScreen(onBack: () -> Unit, viewModel: SetViewModel = hiltViewModel()) {
+fun SetScreen(onBack: () -> Unit, onWorkoutDeleted: () -> Unit, viewModel: SetViewModel = hiltViewModel()) {
     val state by viewModel.correction.collectAsState()
-    Page(navigation = LemonIcons.Back, onNavigation = onBack) {
+    var isDeleting by rememberSaveable { mutableStateOf(false) }
+    Page(
+        navigation = LemonIcons.Back,
+        onNavigation = onBack,
+        action = { TextAction("Borrar serie", { isDeleting = true }, color = SoftInk, style = MaterialTheme.typography.bodyLarge) }
+    ) {
         val correction = state ?: return@Page
         val (exercise, record) = correction
         SetNumbers(
@@ -135,5 +146,14 @@ fun SetScreen(onBack: () -> Unit, viewModel: SetViewModel = hiltViewModel()) {
             repsModifier = Modifier.sharedName(doneRepsKey(record.id)),
             title = { Title(exercise.name, Modifier.padding(top = 14.dp).sharedName(doneExerciseKey(exercise.id))) }
         ) { ReserveChoice(record.rir) { rir, _ -> viewModel.setReserve(rir) } }
+    }
+    val isOnly = state?.isOnly == true
+    if (isDeleting) {
+        ConfirmDelete(
+            question = "¿Borrar esta serie?",
+            detail = if (isOnly) "Es la única, así que también se borra el entrenamiento." else "El próximo peso se calcula sin ella.",
+            onConfirm = { viewModel.delete(if (isOnly) onWorkoutDeleted else onBack) },
+            onDismiss = { isDeleting = false }
+        )
     }
 }

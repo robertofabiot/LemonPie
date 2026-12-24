@@ -185,7 +185,10 @@ private fun NavGraphBuilder.destinations(controller: NavHostController) {
         )
     }
     page("set/{setId}", "setId") { entry ->
-        SetScreen(onBack = { entry.whenReady { controller.popBackStack() } })
+        SetScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            onWorkoutDeleted = { entry.whenReady { controller.popBackStack(Tab.HISTORY.route, inclusive = false) } }
+        )
     }
 
     page(Tab.SETTINGS.route) { entry ->

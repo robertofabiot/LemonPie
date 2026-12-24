@@ -52,4 +52,19 @@ class HistoryFlowTest : AppTest() {
         waitForLabel("9 repeticiones, RIR 0")
         waitFor("22,5\u00A0kg")
     }
+
+    @Test
+    fun `al borrar la unica serie se borra el entrenamiento`() {
+        trainAndOpenHistory()
+        waitForLabel("10 repeticiones, RIR 1")
+        tapLabel("10 repeticiones, RIR 1")
+        waitFor("Borrar serie")
+        waitForLabel("Podía hacer 1 más")
+        tap("Borrar serie")
+        waitFor("Es la única, así que también se borra el entrenamiento.")
+        tap("Borrar")
+        waitFor("Aquí van a aparecer tus entrenamientos.")
+        tap("Hoy")
+        waitFor("Empezar")
+    }
 }

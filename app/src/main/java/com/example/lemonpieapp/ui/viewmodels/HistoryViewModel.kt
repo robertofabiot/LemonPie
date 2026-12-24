@@ -17,6 +17,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -49,7 +50,9 @@ data class SetCorrection(
     val exercise: Exercise,
     val record: SetRecord,
     /** Los pesos que se pueden elegir, de menor a mayor. */
-    val weights: List<Weight>
+    val weights: List<Weight>,
+    /** Si es la única serie del entrenamiento. */
+    val isOnly: Boolean
 ) {
     /** Null si la serie se hizo sin peso. */
     val weight: Weight? get() = record.result.weight.takeIf { it.value > 0 }
@@ -71,7 +74,7 @@ class SetViewModel @Inject constructor(private val repository: LemonPieRepositor
             val (record, exercise) = repository.getSetWithExercise(setId) ?: return@launch
             // El peso anotado puede no existir en el gimnasio de ahora, y tiene que poder volverse a él.
             val weights = (repository.getWeights(exercise.equipmentTypeId) + record.result.weight).distinct().sortedBy { it.kg }
-            _correction.value = SetCorrection(exercise, record, weights)
+            _correction.value = SetCorrection(exercise, record, weights, isOnly = repository.getSetsWithExercise(record.sessionId).first().size == 1)
         }
     }
 
@@ -83,6 +86,14 @@ class SetViewModel @Inject constructor(private val repository: LemonPieRepositor
     fun changeReps(up: Boolean) = correct { record.copy(repsCompleted = (record.repsCompleted + if (up) 1 else -1).coerceAtLeast(0)) }
 
     fun setReserve(rir: Int) = correct { record.copy(rir = rir) }
+
+    fun delete(onDone: () -> Unit) {
+        val record = _correction.value?.record ?: return
+        viewModelScope.launch {
+            repository.deleteSet(record)
+            onDone()
+        }
+    }
 
     private fun correct(change: SetCorrection.() -> SetRecord) {
         val before = _correction.value ?: return

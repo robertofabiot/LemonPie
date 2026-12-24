@@ -299,4 +299,21 @@ class DatabaseTest {
         repository.correctSet(second.copy(repsCompleted = 5))
         assertEquals(15, target())
     }
+
+    @Test
+    fun `borrar una serie la saca de la cuenta y la ultima se lleva el entrenamiento`() = runBlocking {
+        val session = repository.createWorkoutSession(routineId = 1)
+        val good = registerSet(session)
+        val wrong = repository.insertSetRecord(good.copy(id = 0, setNumber = 2, repsCompleted = 1))
+        suspend fun proposed() = repository.getPlan(1).first().first().weight?.value
+        assertEquals(52.5, proposed())
+
+        repository.deleteSet(wrong)
+        assertEquals(62.5, proposed())
+        assertEquals(1, repository.pastWorkouts.first().size)
+
+        repository.deleteSet(good)
+        assertNull(proposed())
+        assertTrue(db.workoutDao().getSessions().isEmpty())
+    }
 }

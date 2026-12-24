@@ -186,6 +186,12 @@ class LemonPieRepository @Inject constructor(
 
     suspend fun correctSet(set: SetRecord) = changeHistory(set) { workoutDao.updateSetRecord(set) }
 
+    /** Borra la serie y, si era la única, también el entrenamiento. */
+    suspend fun deleteSet(set: SetRecord) = changeHistory(set) {
+        workoutDao.deleteSetRecord(set)
+        workoutDao.deleteSessionIfEmpty(set.sessionId)
+    }
+
     /**
      * El próximo peso sale siempre del historial, pero el objetivo de un ejercicio sin peso quedó
      * guardado en la rutina: al cambiar una serie hay que calcularlo de nuevo.
