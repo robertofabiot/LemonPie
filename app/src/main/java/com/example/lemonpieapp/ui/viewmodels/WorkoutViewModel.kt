@@ -28,7 +28,8 @@ sealed interface WorkoutState {
         val totalSets: Int,
         /** Null si el ejercicio se hace sin peso. */
         val weight: Double?,
-        val reps: Int
+        val reps: Int,
+        val isUnilateral: Boolean
     ) : WorkoutState
 
     data object Finished : WorkoutState
@@ -145,7 +146,8 @@ class WorkoutViewModel @Inject constructor(
             setNumber = set.number,
             totalSets = set.exercise.routineExercise.targetSets,
             weight = weight.takeIf { set.usesWeight },
-            reps = reps ?: set.exercise.routineExercise.targetReps
+            reps = reps ?: set.exercise.routineExercise.targetReps,
+            isUnilateral = set.exercise.exercise.isUnilateral
         )
     }
 

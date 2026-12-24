@@ -133,7 +133,8 @@ private fun TrainingLayer(
                         BigNumber(formatWeight(set.weight), set.weight, "kg", "peso", numberHeight, onWeight)
                         Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
                     }
-                    BigNumber("${set.reps}", set.reps.toDouble(), "repeticiones", "repeticiones", numberHeight, onReps)
+                    val unit = if (set.isUnilateral) "repeticiones por lado" else "repeticiones"
+                    BigNumber("${set.reps}", set.reps.toDouble(), unit, "repeticiones", numberHeight, onReps)
                 }
                 ReserveChoice(Modifier.padding(top = 20.dp), onSave)
             }
@@ -173,7 +174,7 @@ private fun BigNumber(text: String, value: Double, unit: String, name: String, h
             RollingNumber(text, value, numberStyle(text, height, maxWidth), Modifier.offset(x = (-4).dp))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(unit, color = SoftInk, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
+            Text(unit, Modifier.weight(1f), color = SoftInk, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
             Row(Modifier.offset(x = 9.dp), Arrangement.spacedBy(20.dp)) {
                 StepAction(LemonIcons.Minus, "Menos $name", { onStep(-1) })
                 StepAction(LemonIcons.Plus, "Más $name", { onStep(1) })

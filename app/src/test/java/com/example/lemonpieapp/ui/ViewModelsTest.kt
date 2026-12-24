@@ -179,7 +179,7 @@ class ViewModelsTest {
 
     @Test
     fun `un ejercicio sin peso no pide peso ni cambia el de los demas`() = runBlocking {
-        val id = repository.createExercise("Fondos", equipmentTypeId = 6, isUnilateral = false)
+        val id = repository.createExercise("Fondos", equipmentTypeId = 6, isUnilateral = true)
         repository.addExerciseToRoutine(2, id)
         repository.addExerciseToRoutine(2, 1)
         repeat(2) { repository.changeTargetSets(repository.getExercisesWithDetailsForRoutine(2).first().first().routineExercise.id, -1) }
@@ -187,6 +187,7 @@ class ViewModelsTest {
 
         val fondos = viewModel.training()
         assertNull(fondos.weight)
+        assertTrue(fondos.isUnilateral)
         viewModel.saveSet(rir = 1)
 
         assertEquals(60.0, viewModel.training { it.exerciseId == 1 }.weight!!, 0.0)
