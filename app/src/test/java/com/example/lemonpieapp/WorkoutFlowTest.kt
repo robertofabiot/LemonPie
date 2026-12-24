@@ -2,6 +2,8 @@ package com.example.lemonpieapp
 
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTouchInput
+import com.example.lemonpieapp.domain.WeekDay
+import com.example.lemonpieapp.domain.weekDayOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -51,5 +53,24 @@ class WorkoutFlowTest : AppTest() {
         compose.onNodeWithContentDescription("Más repeticiones").performTouchInput { up() }
         compose.mainClock.advanceTimeBy(500)
         assertEquals(1, count("12"))
+    }
+
+    @Test
+    fun `un dia sin rutina lo dice y deja entrenar igual`() {
+        val today = weekDayOf(System.currentTimeMillis())
+        val tomorrow = WeekDay.entries[(today.ordinal + 1) % 7]
+        waitFor("¿Qué entrenas hoy?")
+        tap("Rutinas")
+        openRoutine("Empuje")
+        tapLabel(tomorrow.full)
+        waitForLabel(tomorrow.full)
+        tapLabel("Volver")
+        waitFor("Mis ejercicios")
+        tap("Hoy")
+
+        waitFor("Hoy no toca")
+        waitFor("Mañana toca Empuje.")
+        tap("Tirón")
+        waitFor("Esta rutina no tiene ejercicios.")
     }
 }

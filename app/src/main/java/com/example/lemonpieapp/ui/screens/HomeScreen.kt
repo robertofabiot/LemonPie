@@ -39,7 +39,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
+import com.example.lemonpieapp.domain.NextRoutine
 import com.example.lemonpieapp.domain.PlannedExercise
+import com.example.lemonpieapp.domain.WeekDay
 import com.example.lemonpieapp.ui.components.LemonButton
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.ListRow
@@ -79,7 +81,7 @@ fun HomeScreen(
         CompositionLocalProvider(LocalPageScope provides this) {
             when {
                 home == null -> Page(hasTabs = true) {}
-                home.chosen == null -> RoutinePicker(home.routines, viewModel::choose, onCreateRoutine)
+                home.chosen == null -> RoutinePicker(home.routines, home.next, viewModel::choose, onCreateRoutine)
                 else -> ChosenRoutine(home.routines, home.chosen, viewModel::choose, onStart, onOpenRoutine)
             }
         }
@@ -89,7 +91,7 @@ fun HomeScreen(
 private fun homeKey(routine: Routine) = "hoy-${routine.id}"
 
 @Composable
-private fun RoutinePicker(routines: List<Routine>, onChoose: (Routine) -> Unit, onCreate: () -> Unit) {
+private fun RoutinePicker(routines: List<Routine>, next: NextRoutine?, onChoose: (Routine) -> Unit, onCreate: () -> Unit) {
     if (routines.isEmpty()) {
         Page(hasTabs = true, bottom = { LemonButton("Crear rutina", onCreate) }) {
             TabTitle("Aún no tienes rutinas")
@@ -98,17 +100,28 @@ private fun RoutinePicker(routines: List<Routine>, onChoose: (Routine) -> Unit, 
         return
     }
     Page(hasTabs = true) {
-        TabTitle("¿Qué entrenas hoy?")
+        TabTitle(if (next == null) "¿Qué entrenas hoy?" else "Hoy no toca")
+        if (next != null) SoftText(describeNext(next), Modifier.padding(top = 8.dp))
         LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(top = 16.dp, bottom = PageFade),
             verticalArrangement = Arrangement.Bottom
         ) {
+            if (next != null) item { SoftText("Entrenar igual", Modifier.padding(bottom = 8.dp)) }
             items(routines, key = { it.id }) { routine ->
                 ListRow(routine.name, Modifier.animateItem(), sharedKey = homeKey(routine)) { onChoose(routine) }
             }
         }
     }
+}
+
+private fun describeNext(next: NextRoutine): String {
+    val day = when (next.daysAhead) {
+        1 -> "Mañana"
+        WeekDay.entries.size -> "El próximo ${next.day.full}"
+        else -> "El ${next.day.full}"
+    }
+    return "$day toca ${next.routine.name}."
 }
 
 @Composable

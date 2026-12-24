@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.domain.NextRoutine
 import com.example.lemonpieapp.domain.PlannedExercise
+import com.example.lemonpieapp.domain.nextRoutine
 import com.example.lemonpieapp.domain.startOfDay
 import com.example.lemonpieapp.domain.weekDayOf
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,7 +25,9 @@ data class TodayPlan(val routine: Routine, val exercises: List<PlannedExercise>)
 data class HomeState(
     val routines: List<Routine>,
     /** La rutina elegida a mano o, si no se eligió ninguna, la del día. */
-    val chosen: TodayPlan?
+    val chosen: TodayPlan?,
+    /** La próxima que toca. Null si ninguna rutina tiene días asignados. */
+    val next: NextRoutine?
 )
 
 @HiltViewModel
@@ -39,11 +43,12 @@ class HomeViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<HomeState?> =
         combine(repository.routines, savedState.getStateFlow<Int?>(CHOSEN, null), day) { routines, id, day ->
-            routines to (routines.find { it.id == id } ?: routines.find { weekDayOf(day).isIn(it.weekDays) })
-        }.flatMapLatest { (routines, routine) ->
-            if (routine == null) flowOf(HomeState(routines, null))
-            else repository.getPlan(routine.id).map { HomeState(routines, TodayPlan(routine, it)) }
-        }.asState(viewModelScope, null)
+            val today = weekDayOf(day)
+            val routine = routines.find { it.id == id } ?: routines.find { today.isIn(it.weekDays) }
+            val home = HomeState(routines, null, nextRoutine(routines, today))
+            if (routine == null) flowOf(home)
+            else repository.getPlan(routine.id).map { home.copy(chosen = TodayPlan(routine, it)) }
+        }.flatMapLatest { it }.asState(viewModelScope, null)
 
     fun choose(routine: Routine) {
         savedState[CHOSEN] = routine.id
