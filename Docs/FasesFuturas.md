@@ -1,3 +1,13 @@
+Esta es la idea original del proyecto. Las cinco fases están hechas en la versión 1.0, con estos cambios. Cómo quedó cada cosa está en el [plan de cierre](PlanDeCierre.md).
+
+| Fase | Qué cambió al construirla |
+|---|---|
+| 1. Perfiles e inventario | Se marca qué pesos existen, sin cantidades: se asume que hay discos suficientes. |
+| 2. Catálogo de ejercicios | Cada ejercicio dice además si se hace un lado por vez. |
+| 3. Constructor de rutinas | Cada rutina se asigna a uno o más días de la semana, y la app abre con la que toca. |
+| 4. Motor y entrenamiento | Al cumplir el objetivo, el peso sube siempre al siguiente que existe, aunque no sea el más cercano. La primera vez se elige con una rueda. Hay descanso con aviso, y los ejercicios sin peso progresan en repeticiones. |
+| 5. Historial y respaldo | El historial es una lista por mes. El respaldo es un solo archivo que la app revisa antes de importar. |
+
 # Fase 1: Perfiles de Entorno e Inventario Granular
 
 El objetivo de esta fase es modelar la disponibilidad física del equipo en la vida real.

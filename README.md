@@ -10,14 +10,16 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/estado-en%20desarrollo-F2C230" alt="Estado: en desarrollo">
+  <img src="https://img.shields.io/badge/versi%C3%B3n-1.0%20beta-F2C230" alt="Versión 1.0 beta">
   <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 o superior">
   <img src="https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.1">
   <img src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/SQLite-Room-003B57?logo=sqlite&logoColor=white" alt="SQLite con Room">
 </p>
 
----
+<p align="center">
+  <img src="Docs/capturas.png" alt="Cuatro pantallas: la rutina de hoy con sus pesos, una serie de 65 kg por 10 repeticiones, el descanso en 1:07 y un entrenamiento del historial" width="820">
+</p>
 
 ## De qué trata
 
@@ -40,21 +42,14 @@ Después lo lleva a un peso real. Si hiciste 8 de 8 con mancuernas de 20 kg, no 
 
 La primera vez que haces un ejercicio, el peso lo eliges tú. Los que se hacen sin peso, como las dominadas, progresan en repeticiones.
 
-## Estado
+## Descargar
 
-LemonPie está en camino a su versión 1.0. Ya se puede entrenar con ella: abre con la rutina del día, propone el peso de cada ejercicio y avisa cuando termina el descanso. También guarda el historial, deja corregirlo y respalda todo en un archivo. Falta probarla a fondo en un teléfono y publicarla.
+Funciona en Android 7.0 o superior. Por ahora es una beta: ya hace todo lo que describe esta página, pero falta usarla en entrenamientos reales.
 
-| Etapa | Contenido | Estado |
-|---|---|---|
-| 0 | Base de datos definitiva y corrección de errores | Lista |
-| 1 | Algoritmo Squeeze | Lista |
-| 2 | Diseño de la interfaz | Lista |
-| 3 | Ejercicios y rutinas | Lista |
-| 4 | Entrenamiento guiado | Lista |
-| 5 | Historial y respaldo | Lista |
-| 6 | Publicación de la versión 1.0 | Pendiente |
+1. Baja el APK de la versión más reciente en [Releases](https://github.com/robertofabiot/LemonPie/releases).
+2. Ábrelo en el teléfono. La primera vez, Android pide permiso para instalar apps desde ese origen.
 
-El detalle de cada una está en el [plan de cierre](Docs/PlanDeCierre.md).
+Las versiones siguientes se instalan encima y conservan tus datos.
 
 ## Compilar
 
@@ -66,7 +61,7 @@ cd LemonPie
 ./gradlew assembleDebug
 ```
 
-El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Para correr las pruebas, que no necesitan emulador:
+El APK queda en `app/build/outputs/apk/debug/app-debug.apk` y se instala como "LemonPie prueba", aparte de la app publicada. Para correr las pruebas, que no necesitan emulador:
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -76,9 +71,10 @@ El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Para correr las pru
 
 | Documento | Contenido |
 |---|---|
-| [Plan de cierre](Docs/PlanDeCierre.md) | Qué falta para la versión 1.0 y las decisiones tomadas. |
+| [Plan de cierre](Docs/PlanDeCierre.md) | Qué incluye la versión 1.0 y las decisiones tomadas. |
 | [Algoritmo](Docs/LemonPieAlgorithm.md) | Cómo se calcula cada peso, con ejemplos. |
 | [Base de datos](Docs/BaseDeDatos.md) | Tablas, relaciones y migraciones. |
-| [Fases](Docs/FasesFuturas.md) | La visión original del proyecto. |
+| [Publicar](Docs/Publicar.md) | Cómo firmar y subir una versión nueva. |
+| [Fases](Docs/FasesFuturas.md) | La idea original y qué cambió al construirla. |
 
-<sub>Hecho con Kotlin, Jetpack Compose, Room y Hilt. Letra: <a href="https://github.com/usted/Albert-Sans">Albert Sans</a>, con licencia OFL.</sub>
+<sub>LemonPie tiene licencia <a href="LICENSE">MIT</a>. Hecho con Kotlin, Jetpack Compose, Room y Hilt. Letra: <a href="https://github.com/usted/Albert-Sans">Albert Sans</a>, con licencia <a href="app/src/main/assets/licenses/AlbertSans-OFL.txt">OFL</a>.</sub>
