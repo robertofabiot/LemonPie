@@ -11,6 +11,8 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
+import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
 import com.example.lemonpieapp.ui.viewmodels.WorkoutState
@@ -192,5 +194,28 @@ class ViewModelsTest {
 
         assertEquals(60.0, viewModel.training { it.exerciseId == 1 }.weight!!, 0.0)
         assertEquals(0.0, savedSets(id).single().weightUsed, 0.0)
+    }
+
+    // --- Rutinas y ejercicios ---
+
+    @Test
+    fun `mis ejercicios se ordenan por nombre sin separar los acentos`() = runBlocking {
+        repository.createExercise("Zancadas", 3, false)
+        repository.createExercise("Ángel invertido", 6, false)
+        val names = ExercisesViewModel(repository).exercises.await { it.size == 5 }.map { it.name }
+        assertEquals(listOf("Ángel invertido", "Extensión de tríceps", "Press de banca", "Press militar", "Zancadas"), names)
+    }
+
+    @Test
+    fun `los cambios de un ejercicio se guardan al hacerlos`() = runBlocking {
+        val viewModel = ExerciseViewModel(repository, SavedStateHandle(mapOf("exerciseId" to 1)))
+        viewModel.rename("Banca plana")
+        viewModel.rename("  ")
+        viewModel.setEquipment(3)
+        viewModel.setUnilateral(true)
+
+        val state = viewModel.state.await { it.exercise.isUnilateral && it.exercise.equipmentTypeId == 3 }
+        assertEquals("Banca plana", state.exercise.name)
+        assertTrue(state.equipment.none { it.loadType == LoadType.PLATES })
     }
 }

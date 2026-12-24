@@ -34,7 +34,12 @@ import com.example.lemonpieapp.ui.viewmodels.RoutinesViewModel
 private fun routineKey(id: Int) = "rutina-$id"
 
 @Composable
-fun RoutinesScreen(onOpen: (Int) -> Unit, onCreate: () -> Unit, viewModel: RoutinesViewModel = hiltViewModel()) {
+fun RoutinesScreen(
+    onOpen: (Int) -> Unit,
+    onCreate: () -> Unit,
+    onOpenExercises: () -> Unit,
+    viewModel: RoutinesViewModel = hiltViewModel()
+) {
     val routines by viewModel.routines.collectAsState()
     Page(hasTabs = true) {
         TabTitle("Rutinas") { IconAction(LemonIcons.Plus, "Crear rutina", onCreate, Modifier.offset(x = 11.dp)) }
@@ -42,6 +47,11 @@ fun RoutinesScreen(onOpen: (Int) -> Unit, onCreate: () -> Unit, viewModel: Routi
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 16.dp, bottom = PageFade)) {
             items(routines.orEmpty(), key = { it.id }) { routine ->
                 ListRow(routine.name, Modifier.animateItem(), sharedKey = routineKey(routine.id)) { onOpen(routine.id) }
+            }
+            if (routines != null) {
+                item(key = "ejercicios") {
+                    ListRow("Mis ejercicios", Modifier.animateItem().padding(top = 32.dp), onClick = onOpenExercises)
+                }
             }
         }
     }
