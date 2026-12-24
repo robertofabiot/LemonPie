@@ -2,6 +2,7 @@ package com.example.lemonpieapp.data
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import com.example.lemonpieapp.data.dao.BackupDao
 import com.example.lemonpieapp.data.dao.InventoryDao
 import com.example.lemonpieapp.data.dao.RoutineDao
 import com.example.lemonpieapp.data.dao.WorkoutDao
@@ -15,7 +16,7 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WorkoutSession
 
 /**
- * Al cambiar una tabla hay que subir [Database.version] y agregar su migración.
+ * Al cambiar una tabla hay que subir [AppDatabase.VERSION], agregar su migración y seguir leyendo los respaldos viejos.
  * Sin ella la app falla al abrir, en lugar de borrar los datos del usuario.
  */
 @Database(
@@ -29,11 +30,16 @@ import com.example.lemonpieapp.data.entities.WorkoutSession
         SetRecord::class,
         GymProfile::class
     ],
-    version = 1,
+    version = AppDatabase.VERSION,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun routineDao(): RoutineDao
     abstract fun workoutDao(): WorkoutDao
     abstract fun inventoryDao(): InventoryDao
+    abstract fun backupDao(): BackupDao
+
+    companion object {
+        const val VERSION = 1
+    }
 }

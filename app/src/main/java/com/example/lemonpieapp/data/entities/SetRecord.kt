@@ -4,11 +4,13 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * Una serie hecha. Apunta al ejercicio y no a su lugar en la rutina, y copia el objetivo
  * de ese momento, para que editar la rutina no altere el historial.
  */
+@Serializable
 @Entity(
     tableName = "set_records",
     foreignKeys = [

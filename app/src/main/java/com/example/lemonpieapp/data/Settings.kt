@@ -16,8 +16,10 @@ class Settings @Inject constructor(@ApplicationContext context: Context) {
     /** Cuánto se descansa entre series. */
     val restSeconds: StateFlow<Int> = _restSeconds
 
-    fun changeRest(steps: Int) {
-        _restSeconds.value = (_restSeconds.value + steps * REST_STEP).coerceIn(REST_STEP, MAX_REST)
+    fun changeRest(steps: Int) = setRest(_restSeconds.value + steps * REST_STEP)
+
+    fun setRest(seconds: Int) {
+        _restSeconds.value = seconds.coerceIn(REST_STEP, MAX_REST)
         preferences.edit().putInt(REST, _restSeconds.value).apply()
     }
 

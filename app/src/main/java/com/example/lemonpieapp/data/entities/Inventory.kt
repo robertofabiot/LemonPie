@@ -4,8 +4,10 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /** Un peso que existe en un gimnasio. No guarda cantidades: se asume que hay suficientes. */
+@Serializable
 @Entity(
     tableName = "inventory",
     foreignKeys = [
