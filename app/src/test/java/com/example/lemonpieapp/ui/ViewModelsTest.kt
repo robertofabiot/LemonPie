@@ -142,11 +142,11 @@ class ViewModelsTest {
         viewModel.saveSet(rir = 0) // Un segundo toque no anota otra serie
 
         val next = viewModel.training { it.setNumber == 2 }
-        assertEquals(kg(62.5), next.weight)
+        assertEquals(kg(22.5), next.weight)
         assertEquals(first.reps, next.reps)
         assertNotNull(viewModel.rest.await { true })
         val saved = savedSets(first.exerciseId).single()
-        assertEquals(listOf(62.5, first.reps - 2, 2), listOf(saved.weightUsed, saved.repsCompleted, saved.rir))
+        assertEquals(listOf(22.5, first.reps - 2, 2), listOf(saved.weightUsed, saved.repsCompleted, saved.rir))
     }
 
     @Test
@@ -172,6 +172,18 @@ class ViewModelsTest {
         assertEquals(kg(30.0), viewModel.training().weight)
         viewModel.changeWeight(up = false)
         assertEquals(kg(27.5), viewModel.training().weight)
+    }
+
+    @Test
+    fun `cada ejercicio empieza con el peso que propone el algoritmo`() = runBlocking {
+        val first = workoutViewModel()
+        first.training()
+        repeat(8) { first.changeWeight(up = true) }
+        first.saveSet(rir = 2)
+        first.training { it.setNumber == 2 }
+
+        // 40 kg, 10 de 10 y con margen: un 5 % más son 42 kg, y el primero que hay es 42,5.
+        assertEquals(kg(42.5), workoutViewModel().training().weight)
     }
 
     @Test
@@ -221,7 +233,7 @@ class ViewModelsTest {
         assertTrue(fondos.isUnilateral)
         viewModel.saveSet(rir = 1)
 
-        assertEquals(kg(60.0), viewModel.training { it.exerciseId == 1 }.weight)
+        assertEquals(kg(20.0), viewModel.training { it.exerciseId == 1 }.weight)
         assertEquals(0.0, savedSets(id).single().weightUsed, 0.0)
     }
 

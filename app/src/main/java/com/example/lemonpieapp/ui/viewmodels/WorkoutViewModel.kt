@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.math.abs
 
 sealed interface WorkoutState {
     data object Loading : WorkoutState
@@ -160,16 +159,13 @@ class WorkoutViewModel @Inject constructor(
             exerciseName = exercise.name,
             setNumber = set.number,
             totalSets = target.targetSets,
-            weight = if (set.planned.weights.isEmpty()) null else last?.result?.weight ?: startingWeight(set.planned),
+            weight = if (set.planned.weights.isEmpty()) null else last?.result?.weight ?: set.planned.weight ?: set.planned.weights.first(),
             weights = set.planned.weights,
             reps = correcting?.repsCompleted ?: target.targetReps,
             targetReps = target.targetReps,
             isUnilateral = exercise.isUnilateral
         )
     }
-
-    private fun startingWeight(planned: PlannedExercise): Weight =
-        planned.weights.minBy { abs(it.kg - INITIAL_KG) }
 
     private fun edit(change: WorkoutState.Training.() -> WorkoutState.Training) =
         _state.update { if (it is WorkoutState.Training) it.change() else it }
@@ -179,8 +175,7 @@ class WorkoutViewModel @Inject constructor(
     }
 
     private companion object {
-        // Provisionales hasta que el motor proponga el peso y el descanso se elija en Ajustes.
-        const val INITIAL_KG = 60.0
+        // Provisional hasta que se elija en Ajustes.
         const val REST_MILLIS = 90_000L
     }
 }

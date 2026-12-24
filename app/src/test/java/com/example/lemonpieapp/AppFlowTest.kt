@@ -56,15 +56,15 @@ class AppFlowTest {
         tap("Empezar")
 
         waitForLabel("Serie 1 de 4")
-        assertEquals(1, count("60"))
+        assertEquals(1, count("20"))
         tapLabel("Más peso")
-        waitFor("62,5")
+        waitFor("22,5")
         tapLabel("Podía hacer 2 más. Anotar serie")
 
         waitFor("Sigue la serie 2 de 4")
         tap("Saltar")
         waitForLabel("Serie 2 de 4")
-        waitFor("62,5")
+        waitFor("22,5")
 
         tapLabel("Salir del entrenamiento")
         waitFor("Empezar")
