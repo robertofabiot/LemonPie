@@ -1,5 +1,7 @@
 # LemonPie — Algoritmo Final de Progresión y Autorregulación
 
+> Está implementado en [`Squeeze.kt`](../app/src/main/java/com/example/lemonpieapp/domain/Squeeze.kt) y [`AvailableWeights.kt`](../app/src/main/java/com/example/lemonpieapp/domain/AvailableWeights.kt). Todos los ejemplos de este documento son tests.
+
 ## 1. Objetivo
 
 El objetivo exclusivo de LemonPie es la **hipertrofia mediante sobrecarga progresiva**.
@@ -73,7 +75,12 @@ Un RIR mayor que 0 indica que el peso todavía permite más rendimiento y, por l
 
 # 4. Progresión entre sesiones
 
-La progresión de la próxima sesión se determina al terminar el entrenamiento.
+La progresión de la próxima sesión se determina con las series de la última.
+
+* `actualReps` es el **promedio de repeticiones** de las series. Así, una sola serie floja no castiga al resto.
+* `rir > 0` si **alguna** serie terminó con margen.
+* Si el peso cambió durante la sesión, solo cuentan las series hechas con el peso inicial.
+* Sin historial no se propone ningún peso: lo elige el usuario.
 
 ## Regla principal
 
@@ -143,7 +150,7 @@ nextWeight = currentWeight × 1.025
 Resultado:
 
 ```text
-80 kg → 82 kg teóricos
+80 kg → 82 kg teóricos → 82.5 kg reales
 ```
 
 La progresión es menor que cuando existe RIR > 0.
@@ -197,7 +204,11 @@ el rendimiento se considera insuficiente.
 nextWeight = currentWeight × 0.90
 ```
 
-El peso se reduce un 10% para la próxima sesión.
+El peso se reduce un 10% para la próxima sesión:
+
+```text
+80 kg → 72 kg teóricos → 70 kg reales
+```
 
 ---
 
@@ -262,6 +273,10 @@ se considera un colapso extremo.
 LemonPie recomienda el **siguiente peso inferior disponible**.
 
 No se realiza una reducción porcentual fija.
+
+La mitad exacta no es un colapso: 5 de 10 mantiene el peso. Si ya es el peso más bajo, se mantiene.
+
+Cuando el gimnasio mezcla kg y lb, dos pesos a menos de una libra de diferencia cuentan como el mismo. Bajar de 45 lb a 20 kg no sería una reducción real.
 
 ---
 
@@ -368,31 +383,27 @@ El sistema selecciona:
 
 # 12. Regla de redondeo
 
-La dirección del redondeo depende de la razón por la que se produjo la progresión.
+El peso real depende de lo que decidió la progresión.
 
-### RIR > 0
+| Decisión | Peso real |
+| -------- | --------- |
+| Subir    | El primero disponible **igual o mayor** al teórico |
+| Mantener | El mismo; si no existe en ese gimnasio, el más cercano |
+| Reducir  | El primero disponible **igual o menor** al teórico |
 
-El usuario tenía margen de esfuerzo.
-
-Se favorece el redondeo hacia arriba:
-
-```text
-84 kg → 85 kg
-```
-
-### RIR 0
-
-El usuario ya alcanzó el límite.
-
-Se selecciona el peso disponible matemáticamente más cercano:
+Así, cumplir el objetivo siempre sube el peso y una reducción siempre lo baja:
 
 ```text
-82.5 kg
-84 kg teóricos
-85 kg
+Mancuernas de 20 kg, 8 de 8 @ RIR 0
+20.5 kg teóricos → 22.5 kg
 
-→ seleccionar el más cercano
+Mancuernas de 10 kg, 6 de 10 @ RIR 0
+9 kg teóricos → 7.5 kg
 ```
+
+Con el más cercano, los dos casos se quedarían en el mismo peso.
+
+En los extremos del inventario se usa el último peso disponible. Si dos pesos están a la misma distancia al mantener, se elige el menor.
 
 ---
 
@@ -412,9 +423,18 @@ Mancuernas:
 20 kg
 ```
 
-LemonPie debe trabajar internamente con una unidad normalizada para realizar cálculos.
+LemonPie compara todos los pesos en kg y los muestra en la unidad en que están marcados.
 
-La interfaz puede mostrar la unidad correspondiente al equipamiento utilizado.
+## Barra y discos
+
+* El peso es la barra más discos iguales a cada lado.
+* No se registran cantidades: se asume que hay discos suficientes, hasta un total de 500 kg.
+* Una barra se carga con discos de su misma unidad. Si no hay, se convierten los de la otra.
+* Un equipo de discos sin barra cargada, como una prensa, cuenta solo los discos.
+
+## Ejercicios sin peso
+
+No tienen inventario y progresan en repeticiones. Si el promedio alcanza el objetivo, la próxima vez pide una más; si no, lo repite.
 
 ---
 
@@ -487,7 +507,9 @@ El objetivo fue cumplido completamente a RIR 0.
 85 × 1.025 = 87.125 kg
 ```
 
-El inventario determina el peso físico más apropiado.
+```text
+Peso siguiente = 87.5 kg
+```
 
 ---
 
@@ -506,6 +528,6 @@ LemonPie debe respetar siempre estas reglas:
 9. No existen deloads programados.
 10. No existen variables externas al entrenamiento.
 11. Todos los ejercicios utilizan la misma filosofía de progresión.
-12. El peso teórico siempre debe transformarse en un peso físicamente realizable.
+12. El peso teórico siempre debe transformarse en un peso físicamente realizable, en la dirección que decidió la progresión.
 13. El inventario del gimnasio activo es una restricción física del algoritmo.
 14. El algoritmo debe permanecer simple y determinista.
