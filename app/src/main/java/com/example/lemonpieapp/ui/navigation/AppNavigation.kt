@@ -106,6 +106,7 @@ private fun NavGraphBuilder.destinations(controller: NavHostController) {
     page(Tab.HOME.route) { entry ->
         HomeScreen(
             onStart = { entry.whenReady { controller.navigate("workout/$it") } },
+            onOpenRoutine = { entry.whenReady { controller.navigate("routine/$it") } },
             onCreateRoutine = { entry.whenReady { controller.navigate("routines/new") } }
         )
     }

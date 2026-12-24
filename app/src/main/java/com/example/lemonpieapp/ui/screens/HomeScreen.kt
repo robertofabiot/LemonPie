@@ -56,7 +56,12 @@ import com.example.lemonpieapp.ui.viewmodels.RoutinePlan
 
 /** Hoy: primero pregunta qué rutina toca y después la muestra, lista para empezar. */
 @Composable
-fun HomeScreen(onStart: (Int) -> Unit, onCreateRoutine: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    onStart: (Int) -> Unit,
+    onOpenRoutine: (Int) -> Unit,
+    onCreateRoutine: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsState()
     AnimatedContent(
         targetState = state,
@@ -68,7 +73,7 @@ fun HomeScreen(onStart: (Int) -> Unit, onCreateRoutine: () -> Unit, viewModel: H
             when {
                 home == null -> Page(hasTabs = true) {}
                 home.chosen == null -> RoutinePicker(home.routines, viewModel::choose, onCreateRoutine)
-                else -> ChosenRoutine(home.routines, home.chosen, viewModel::choose, onStart)
+                else -> ChosenRoutine(home.routines, home.chosen, viewModel::choose, onStart, onOpenRoutine)
             }
         }
     }
@@ -100,7 +105,13 @@ private fun RoutinePicker(routines: List<Routine>, onChoose: (Routine) -> Unit, 
 }
 
 @Composable
-private fun ChosenRoutine(routines: List<Routine>, plan: RoutinePlan, onChoose: (Routine) -> Unit, onStart: (Int) -> Unit) {
+private fun ChosenRoutine(
+    routines: List<Routine>,
+    plan: RoutinePlan,
+    onChoose: (Routine) -> Unit,
+    onStart: (Int) -> Unit,
+    onOpen: (Int) -> Unit
+) {
     var isMenuOpen by rememberSaveable { mutableStateOf(false) }
     val others = routines.filter { it.id != plan.routine.id }
     val arrow by animateFloatAsState(if (isMenuOpen) 180f else 0f, Motion.settle(), label = "flecha")
@@ -108,7 +119,10 @@ private fun ChosenRoutine(routines: List<Routine>, plan: RoutinePlan, onChoose: 
 
     Page(
         hasTabs = true,
-        bottom = { if (plan.exercises.isNotEmpty()) LemonButton("Empezar", { onStart(plan.routine.id) }) }
+        bottom = {
+            if (plan.exercises.isEmpty()) LemonButton("Agregar ejercicios", { onOpen(plan.routine.id) })
+            else LemonButton("Empezar", { onStart(plan.routine.id) })
+        }
     ) {
         Row(
             Modifier
