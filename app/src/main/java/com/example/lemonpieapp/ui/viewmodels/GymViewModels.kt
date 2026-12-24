@@ -3,6 +3,7 @@ package com.example.lemonpieapp.ui.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.lemonpieapp.data.Settings
 import com.example.lemonpieapp.data.entities.EquipmentType
 import com.example.lemonpieapp.data.entities.GymProfile
 import com.example.lemonpieapp.data.entities.Inventory
@@ -20,7 +21,14 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(private val repository: LemonPieRepository) : ViewModel() {
+class SettingsViewModel @Inject constructor(
+    private val repository: LemonPieRepository,
+    private val settings: Settings
+) : ViewModel() {
+
+    val restSeconds: StateFlow<Int> = settings.restSeconds
+
+    fun changeRest(steps: Int) = settings.changeRest(steps)
 
     /** Null mientras se lee la base. */
     val gyms: StateFlow<List<GymProfile>?> = repository.getAllGymProfiles().asState(viewModelScope, null)

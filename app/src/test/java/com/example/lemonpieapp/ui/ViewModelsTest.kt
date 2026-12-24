@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import com.example.lemonpieapp.data.AppDatabase
 import com.example.lemonpieapp.data.DatabaseSeed
+import com.example.lemonpieapp.data.Settings
 import com.example.lemonpieapp.data.entities.Inventory
 import com.example.lemonpieapp.data.entities.LoadType
 import com.example.lemonpieapp.data.entities.SetRecord
@@ -56,6 +57,7 @@ class ViewModelsTest {
 
     private lateinit var db: AppDatabase
     private lateinit var repository: LemonPieRepository
+    private lateinit var settings: Settings
 
     @Before
     fun setUp() {
@@ -65,6 +67,7 @@ class ViewModelsTest {
             .allowMainThreadQueries()
             .build()
         repository = LemonPieRepository(db.routineDao(), db.workoutDao(), db.inventoryDao())
+        settings = Settings(RuntimeEnvironment.getApplication())
     }
 
     @After
@@ -208,7 +211,8 @@ class ViewModelsTest {
 
     private fun kg(value: Double) = Weight(value, WeightUnit.KG)
 
-    private fun workoutViewModel() = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 1)))
+    private fun workoutViewModel(routineId: Int = 1) =
+        WorkoutViewModel(repository, settings, SavedStateHandle(mapOf("routineId" to routineId)))
 
     /** Espera la primera serie y, como nunca se hizo el ejercicio, elige con qué peso empezar. */
     private suspend fun WorkoutViewModel.start(weight: Double = 20.0): WorkoutState.Training {
@@ -255,7 +259,7 @@ class ViewModelsTest {
     fun `el selector solo pasa por los pesos del equipo de cada ejercicio`() = runBlocking {
         val dumbbells = repository.createExercise("Vuelos", equipmentTypeId = 3, isUnilateral = false)
         repository.addExerciseToRoutine(2, dumbbells)
-        val viewModel = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 2)))
+        val viewModel = workoutViewModel(routineId = 2)
         viewModel.start()
 
         // Las mancuernas del gimnasio llegan hasta 30 kg.
@@ -391,7 +395,7 @@ class ViewModelsTest {
         repository.addExerciseToRoutine(2, id)
         repository.addExerciseToRoutine(2, 1)
         repeat(2) { repository.changeTargetSets(repository.getExercisesWithDetailsForRoutine(2).first().first().routineExercise.id, -1) }
-        val viewModel = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 2)))
+        val viewModel = workoutViewModel(routineId = 2)
 
         val fondos = viewModel.training()
         assertNull(fondos.weight)
@@ -454,7 +458,7 @@ class ViewModelsTest {
         val id = repository.createExercise("Fondos", equipmentTypeId = 6, isUnilateral = false)
         repository.addExerciseToRoutine(2, id)
         suspend fun nextTarget() = repository.getPlan(2).first().single().item.routineExercise.targetReps
-        val viewModel = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 2)))
+        val viewModel = workoutViewModel(routineId = 2)
 
         viewModel.training()
         viewModel.saveSet(rir = 0)
@@ -468,6 +472,18 @@ class ViewModelsTest {
         viewModel.saveSet(rir = 0)
         viewModel.training { it.setNumber == 2 }
         assertEquals(10, nextTarget())
+    }
+
+    @Test
+    fun `el descanso dura lo que dicen los ajustes y se recuerda`() = runBlocking {
+        settings.changeRest(steps = 4)
+        val viewModel = workoutViewModel()
+        viewModel.start()
+        viewModel.saveSet(rir = 0)
+        assertEquals(150_000L, viewModel.rest.await { true }.totalMillis)
+
+        settings.changeRest(steps = -100)
+        assertEquals(15, Settings(RuntimeEnvironment.getApplication()).restSeconds.value)
     }
 
     // --- Rutinas y ejercicios ---

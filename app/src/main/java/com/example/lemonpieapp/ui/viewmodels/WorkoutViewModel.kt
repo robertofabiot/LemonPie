@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.lemonpieapp.data.Settings
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
@@ -58,6 +59,7 @@ data class Rest(val endsAt: Long, val totalMillis: Long)
 @HiltViewModel
 class WorkoutViewModel @Inject constructor(
     private val repository: LemonPieRepository,
+    private val settings: Settings,
     savedState: SavedStateHandle
 ) : ViewModel() {
 
@@ -165,7 +167,8 @@ class WorkoutViewModel @Inject constructor(
     }
 
     private fun startRest() {
-        _rest.value = Rest(SystemClock.elapsedRealtime() + REST_MILLIS, REST_MILLIS)
+        val millis = settings.restSeconds.value * 1000L
+        _rest.value = Rest(SystemClock.elapsedRealtime() + millis, millis)
     }
 
     private fun showCurrentSet() {
@@ -202,10 +205,5 @@ class WorkoutViewModel @Inject constructor(
 
     private data class PlannedSet(val planned: PlannedExercise, val number: Int) {
         fun matches(record: SetRecord) = record.exerciseId == planned.item.exercise.id && record.setNumber == number
-    }
-
-    private companion object {
-        // Provisional hasta que se elija en Ajustes.
-        const val REST_MILLIS = 90_000L
     }
 }
