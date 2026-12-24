@@ -26,9 +26,8 @@ class LemonPieRepository @Inject constructor(
     // --- Rutinas ---
     val routines: Flow<List<Routine>> = routineDao.getActiveRoutines()
 
-    suspend fun createNewRoutine(name: String) {
-        routineDao.insertRoutine(Routine(name = name))
-    }
+    /** Crea la rutina y devuelve su id. */
+    suspend fun createNewRoutine(name: String): Int = routineDao.insertRoutine(Routine(name = name)).toInt()
 
     suspend fun renameRoutine(routineId: Int, name: String) {
         routineDao.renameRoutine(routineId, name)

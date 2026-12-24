@@ -20,11 +20,8 @@ class RoutinesViewModel @Inject constructor(private val repository: LemonPieRepo
     /** Null mientras se lee la base. */
     val routines: StateFlow<List<Routine>?> = repository.routines.asState(viewModelScope, null)
 
-    fun create(name: String, onDone: () -> Unit) {
-        viewModelScope.launch {
-            repository.createNewRoutine(name.trim())
-            onDone()
-        }
+    fun create(name: String, onDone: (Int) -> Unit) {
+        viewModelScope.launch { onDone(repository.createNewRoutine(name.trim())) }
     }
 }
 

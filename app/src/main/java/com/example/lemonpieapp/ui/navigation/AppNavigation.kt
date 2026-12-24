@@ -118,7 +118,15 @@ private fun NavGraphBuilder.destinations(controller: NavHostController) {
             onOpenExercises = { entry.whenReady { controller.navigate("exercises") } }
         )
     }
-    page("routines/new") { entry -> NewRoutineScreen(onBack = { entry.whenReady { controller.popBackStack() } }) }
+    page("routines/new") { entry ->
+        NewRoutineScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            // Una rutina nueva se abre enseguida, para cargarle los días y los ejercicios.
+            onCreated = { id ->
+                entry.whenReady { controller.navigate("routine/$id") { popUpTo("routines/new") { inclusive = true } } }
+            }
+        )
+    }
     page("routine/{routineId}", "routineId") { entry -> RoutineScreen(onBack = { entry.whenReady { controller.popBackStack() } }) }
 
     page("exercises") { entry ->

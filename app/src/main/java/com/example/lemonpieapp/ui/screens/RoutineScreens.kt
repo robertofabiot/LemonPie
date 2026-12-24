@@ -60,7 +60,7 @@ fun RoutinesScreen(
 }
 
 @Composable
-fun NewRoutineScreen(onBack: () -> Unit, viewModel: RoutinesViewModel = hiltViewModel()) {
+fun NewRoutineScreen(onBack: () -> Unit, onCreated: (Int) -> Unit, viewModel: RoutinesViewModel = hiltViewModel()) {
     var name by rememberSaveable { mutableStateOf("") }
     PromptPage(
         value = name,
@@ -68,7 +68,7 @@ fun NewRoutineScreen(onBack: () -> Unit, viewModel: RoutinesViewModel = hiltView
         placeholder = "Nombre",
         confirm = "Crear rutina",
         isValid = name.isNotBlank(),
-        onConfirm = { viewModel.create(name, onBack) },
+        onConfirm = { viewModel.create(name, onCreated) },
         onBack = onBack
     )
 }
