@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -164,6 +165,11 @@ fun ListRow(
         Box(Modifier.weight(1f)) {
             Text(title, Modifier.sharedName(sharedKey), style = MaterialTheme.typography.titleLarge)
         }
-        if (detail.isNotEmpty()) Text(detail, color = SoftInk, style = MaterialTheme.typography.bodyLarge)
+        if (detail.isNotEmpty()) {
+            Text(
+                detail, Modifier.widthIn(max = 190.dp),
+                color = SoftInk, textAlign = TextAlign.End, style = MaterialTheme.typography.bodyLarge
+            )
+        }
     }
 }

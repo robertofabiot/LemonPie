@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.lemonpieapp.domain.describeWeekDays
 import com.example.lemonpieapp.ui.components.ConfirmDelete
 import com.example.lemonpieapp.ui.components.IconAction
 import com.example.lemonpieapp.ui.components.LemonIcons
@@ -25,6 +26,7 @@ import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.TabTitle
 import com.example.lemonpieapp.ui.components.TextAction
 import com.example.lemonpieapp.ui.components.TitleField
+import com.example.lemonpieapp.ui.components.WeekDayPicker
 import com.example.lemonpieapp.ui.components.rememberLast
 import com.example.lemonpieapp.ui.theme.SoftInk
 import com.example.lemonpieapp.ui.viewmodels.RoutineViewModel
@@ -45,7 +47,8 @@ fun RoutinesScreen(
         if (routines?.isEmpty() == true) SoftText("Toca + para crear la primera.", Modifier.padding(top = 8.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 16.dp, bottom = PageFade)) {
             items(routines.orEmpty(), key = { it.id }) { routine ->
-                ListRow(routine.name, Modifier.animateItem(), sharedKey = routineKey(routine.id)) { onOpen(routine.id) }
+                val days = describeWeekDays(routine.weekDays)
+                ListRow(routine.name, Modifier.animateItem(), days, routineKey(routine.id)) { onOpen(routine.id) }
             }
             if (routines != null) {
                 item(key = "ejercicios") {
@@ -84,6 +87,7 @@ fun RoutineScreen(onBack: () -> Unit, viewModel: RoutineViewModel = hiltViewMode
     ) {
         if (plan == null) return@Page
         TitleField(plan.routine.id, plan.routine.name, viewModel::rename, "Nombre de la rutina", routineKey(plan.routine.id))
+        WeekDayPicker(plan.routine.weekDays, viewModel::toggleDay, Modifier.padding(top = 12.dp))
         if (plan.exercises.isEmpty()) SoftText("Esta rutina no tiene ejercicios.", Modifier.padding(top = 8.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 16.dp, bottom = PageFade)) {
             items(plan.exercises, key = { it.routineExercise.id }) { ListRow(it.exercise.name, detail = it.goal) }

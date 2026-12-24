@@ -39,6 +39,10 @@ interface RoutineDao {
     @Query("UPDATE routines SET name = :name WHERE id = :routineId")
     suspend fun renameRoutine(routineId: Int, name: String): Int
 
+    /** Agrega el día si no estaba y lo quita si estaba. */
+    @Query("UPDATE routines SET weekDays = (weekDays | :day) - (weekDays & :day) WHERE id = :routineId")
+    suspend fun toggleWeekDay(routineId: Int, day: Int): Int
+
     @Transaction
     @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId ORDER BY orderIndex, id")
     fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>>

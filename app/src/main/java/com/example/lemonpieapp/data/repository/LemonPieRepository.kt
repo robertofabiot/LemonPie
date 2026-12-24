@@ -14,6 +14,7 @@ import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WorkoutSession
+import com.example.lemonpieapp.domain.WeekDay
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
@@ -31,6 +32,11 @@ class LemonPieRepository @Inject constructor(
 
     suspend fun renameRoutine(routineId: Int, name: String) {
         routineDao.renameRoutine(routineId, name)
+    }
+
+    /** Agrega el día si no estaba y lo quita si estaba. */
+    suspend fun toggleWeekDay(routineId: Int, day: WeekDay) {
+        routineDao.toggleWeekDay(routineId, day.bit)
     }
 
     /** Borra la rutina, o la archiva si ya tiene entrenamientos. */

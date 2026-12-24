@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.domain.WeekDay
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,6 +50,10 @@ class RoutineViewModel @Inject constructor(
 
     fun rename(name: String) {
         if (name.isNotBlank()) editedName.value = name.trim()
+    }
+
+    fun toggleDay(day: WeekDay) {
+        viewModelScope.launch { repository.toggleWeekDay(routineId, day) }
     }
 
     fun delete(onDone: () -> Unit) {

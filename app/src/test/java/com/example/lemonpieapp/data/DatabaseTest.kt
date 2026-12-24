@@ -9,6 +9,7 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.domain.WeekDay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -138,6 +139,17 @@ class DatabaseTest {
     // --- Rutinas y ejercicios ---
 
     private suspend fun planned(routineId: Int = 1) = repository.getExercisesWithDetailsForRoutine(routineId).first()
+
+    @Test
+    fun `los dias de una rutina se agregan y se quitan sin tocar los demas`() = runBlocking {
+        suspend fun days() = repository.routines.first().first { it.id == 2 }.weekDays
+        repository.toggleWeekDay(2, WeekDay.MONDAY)
+        repository.toggleWeekDay(2, WeekDay.SUNDAY)
+        assertEquals(WeekDay.MONDAY.bit + WeekDay.SUNDAY.bit, days())
+
+        repository.toggleWeekDay(2, WeekDay.MONDAY)
+        assertEquals(WeekDay.SUNDAY.bit, days())
+    }
 
     @Test
     fun `un ejercicio se agrega al final, se reordena y vuelve a su lugar al deshacer`() = runBlocking {
