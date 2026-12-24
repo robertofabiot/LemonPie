@@ -15,8 +15,8 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 | Fase | Estado | Hecho | Falta |
 |---|---|---|---|
 | 1. Perfiles e inventario | Lista | Crear, borrar y activar gimnasios; pesos en kg y lb; categorías | Nada |
-| 2. Catálogo de ejercicios | Sin empezar | Solo la tabla y 3 ejercicios de ejemplo | Toda la interfaz |
-| 3. Constructor de rutinas | Mínima | Crear, ver y borrar rutinas | Ejercicios, series, repeticiones, orden y días |
+| 2. Catálogo de ejercicios | Lista | Crear, editar y borrar ejercicios, con equipo y uno o dos lados | Nada |
+| 3. Constructor de rutinas | Lista | Ejercicios, series, repeticiones, orden y días | Nada |
 | 4. Motor y entrenamiento | En curso | Registro de series, contador, descanso y algoritmo probado | Conectar el algoritmo y el selector de pesos reales |
 | 5. Historial y respaldo | Sin empezar | Las series se guardan | Historial, corrección, exportar e importar |
 
@@ -119,19 +119,22 @@ Las pantallas de funciones que todavía no existen llegan con su etapa: ejercici
 
 **Lista cuando:** el diseño está aprobado y el tema nuevo está en la app.
 
-## Etapa 3. Ejercicios y rutinas
+## Etapa 3. Ejercicios y rutinas (lista)
 
 - [x] Separar `LemonPieScreens.kt` (hecho en la Etapa 2).
-- [ ] Crear, editar y archivar ejercicios, con equipo obligatorio y bilateral o unilateral.
-- [ ] Constructor: agregar ejercicios, series y repeticiones, reordenar, quitar y asignar días.
+- [x] Crear, editar y archivar ejercicios, con equipo obligatorio y bilateral o unilateral.
+- [x] Constructor: agregar ejercicios, series y repeticiones, reordenar, quitar y asignar días.
 - [x] Confirmación antes de borrar rutinas y gimnasios (hecho en la Etapa 2).
 - [x] Una rutina vacía no se puede iniciar (hecho en la Etapa 2).
+- [x] Los ejercicios sin peso se registran sin pedir uno (adelantado de la Etapa 4).
+
+Una rutina no repite ejercicios, y varias pueden tener el mismo día. Borrar un ejercicio también lo quita de las rutinas.
 
 **Lista cuando:** se puede armar una semana propia desde cero sin los datos de ejemplo.
 
 ## Etapa 4. Entrenamiento guiado
 
-- [ ] Pantalla Hoy: la rutina del día con cada ejercicio, su peso y sus repeticiones. En días sin rutina, lo dice y deja elegir otra. Por ahora siempre pregunta cuál y no muestra pesos.
+- [ ] Pantalla Hoy: la rutina del día con cada ejercicio, su peso y sus repeticiones. En días sin rutina, lo dice y deja elegir otra. Por ahora siempre pregunta cuál, aunque las rutinas ya tengan días, y no muestra pesos.
 - [ ] Peso propuesto por el motor. Hoy siempre arranca en 60 kg.
 - [ ] El selector recorre solo pesos que existen en el gimnasio activo. Hoy suma y resta 2.5.
 - [ ] Bajar el peso tras una serie fallida.

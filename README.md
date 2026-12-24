@@ -42,14 +42,14 @@ Los ejercicios sin peso, como las dominadas, progresan en repeticiones.
 
 ## Estado
 
-LemonPie está en camino a su versión 1.0. Ya se pueden registrar entrenamientos y cargar los pesos de varios gimnasios, con el diseño definitivo; el algoritmo está probado, pero todavía no conectado a la pantalla de entrenamiento.
+LemonPie está en camino a su versión 1.0. Ya se pueden crear ejercicios y rutinas propias, registrar entrenamientos y cargar los pesos de varios gimnasios; el algoritmo está probado, pero todavía no conectado a la pantalla de entrenamiento.
 
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 0 | Base de datos definitiva y corrección de errores | Lista |
 | 1 | Algoritmo Squeeze | Lista |
 | 2 | Diseño de la interfaz | Lista |
-| 3 | Ejercicios y rutinas | Pendiente |
+| 3 | Ejercicios y rutinas | Lista |
 | 4 | Entrenamiento guiado | Pendiente |
 | 5 | Historial y respaldo | Pendiente |
 | 6 | Publicación de la versión 1.0 | Pendiente |
