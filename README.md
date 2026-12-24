@@ -42,7 +42,7 @@ La primera vez que haces un ejercicio, el peso lo eliges tú. Los que se hacen s
 
 ## Estado
 
-LemonPie está en camino a su versión 1.0. Ya se puede entrenar con ella: abre con la rutina del día, propone el peso de cada ejercicio y avisa cuando termina el descanso. Falta poder ver el historial y respaldar los datos.
+LemonPie está en camino a su versión 1.0. Ya se puede entrenar con ella: abre con la rutina del día, propone el peso de cada ejercicio y avisa cuando termina el descanso. También guarda el historial, deja corregirlo y respalda todo en un archivo. Falta probarla a fondo en un teléfono y publicarla.
 
 | Etapa | Contenido | Estado |
 |---|---|---|
@@ -51,7 +51,7 @@ LemonPie está en camino a su versión 1.0. Ya se puede entrenar con ella: abre 
 | 2 | Diseño de la interfaz | Lista |
 | 3 | Ejercicios y rutinas | Lista |
 | 4 | Entrenamiento guiado | Lista |
-| 5 | Historial y respaldo | Pendiente |
+| 5 | Historial y respaldo | Lista |
 | 6 | Publicación de la versión 1.0 | Pendiente |
 
 El detalle de cada una está en el [plan de cierre](Docs/PlanDeCierre.md).

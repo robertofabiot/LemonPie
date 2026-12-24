@@ -18,7 +18,7 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 | 2. Catálogo de ejercicios | Lista | Crear, editar y borrar ejercicios, con equipo y uno o dos lados | Nada |
 | 3. Constructor de rutinas | Lista | Ejercicios, series, repeticiones, orden y días | Nada |
 | 4. Motor y entrenamiento | Lista | Rutina del día, peso propuesto, pesos reales, descanso con aviso y retomar | Nada |
-| 5. Historial y respaldo | Sin empezar | Las series se guardan | Historial, corrección, exportar e importar |
+| 5. Historial y respaldo | Lista | Entrenamientos por mes, corregir y borrar series, exportar e importar | Nada |
 
 ## Decisiones cerradas
 
@@ -161,11 +161,13 @@ Una rutina no repite ejercicios, y varias pueden tener el mismo día. Borrar un 
 
 **Lista cuando:** dos sesiones seguidas de la misma rutina proponen los pesos que predicen los tests del motor.
 
-## Etapa 5. Historial y respaldo
+## Etapa 5. Historial y respaldo (lista)
 
-- [ ] Lista simple de entrenamientos con ejercicios, series, peso y RIR.
-- [ ] Editar y borrar una serie; la siguiente propuesta usa el dato corregido.
-- [ ] Exportar e importar un archivo con el selector del sistema, validándolo antes de reemplazar nada.
+- [x] Lista simple de entrenamientos con ejercicios, series, peso y RIR.
+- [x] Editar y borrar una serie; la siguiente propuesta usa el dato corregido.
+- [x] Exportar e importar un archivo con el selector del sistema, validándolo antes de reemplazar nada.
+
+**Falta comprobar en un teléfono real** el selector de archivos: las pruebas contestan por él, así que no cubren cómo guarda cada app, como Drive o Archivos.
 
 **Lista cuando:** exportar, reinstalar e importar deja la app igual que antes.
 
