@@ -1,0 +1,55 @@
+package com.example.lemonpieapp
+
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Recorre la app entrenando. */
+class WorkoutFlowTest : AppTest() {
+
+    @Test
+    fun `se entrena desde hoy tocando una sola vez por serie`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Empuje")
+        waitFor("Press de banca")
+        tap("Empezar")
+
+        waitFor("Primera vez: elige con qué peso empezar.")
+        tapLabel("25\u00A0kg")
+        waitFor("Empezar con 25\u00A0kg")
+        tap("Empezar con 25\u00A0kg")
+
+        waitForLabel("Serie 1 de 4")
+        waitFor("25")
+        tapLabel("Más peso")
+        waitFor("27,5")
+        tapLabel("Podía hacer 2 más. Anotar serie")
+
+        waitFor("Sigue la serie 2 de 4")
+        tap("Saltar")
+        waitForLabel("Serie 2 de 4")
+        waitFor("27,5")
+
+        tapLabel("Salir del entrenamiento")
+        waitFor("Empezar")
+    }
+
+    @Test
+    fun `mantener presionado repite el paso y al soltar no suma otro`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Empuje")
+        waitFor("Press de banca")
+        tap("Empezar")
+        waitFor("Empezar con 20\u00A0kg")
+        tap("Empezar con 20\u00A0kg")
+        waitForLabel("Serie 1 de 4")
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Más repeticiones").performTouchInput { down(center) }
+        repeat(100) { if (count("12") == 0) compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithContentDescription("Más repeticiones").performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(500)
+        assertEquals(1, count("12"))
+    }
+}
