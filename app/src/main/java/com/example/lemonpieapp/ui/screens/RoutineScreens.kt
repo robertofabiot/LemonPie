@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -52,9 +51,8 @@ import com.example.lemonpieapp.ui.components.ListRow
 import com.example.lemonpieapp.ui.components.Page
 import com.example.lemonpieapp.ui.components.PageFade
 import com.example.lemonpieapp.ui.components.PromptPage
-import com.example.lemonpieapp.ui.components.RollingNumber
+import com.example.lemonpieapp.ui.components.SmallStepper
 import com.example.lemonpieapp.ui.components.SoftText
-import com.example.lemonpieapp.ui.components.StepAction
 import com.example.lemonpieapp.ui.components.TabTitle
 import com.example.lemonpieapp.ui.components.TextAction
 import com.example.lemonpieapp.ui.components.TitleField
@@ -260,16 +258,5 @@ private fun GoalEditor(goal: RoutineExercise, onSets: (Int) -> Unit, onReps: (In
         SmallStepper(goal.targetSets, "series", onSets)
         Box(Modifier.width(20.dp).height(48.dp), contentAlignment = Alignment.Center) { SoftText("×") }
         SmallStepper(goal.targetReps, "repeticiones", onReps)
-    }
-}
-
-@Composable
-private fun SmallStepper(value: Int, name: String, onStep: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        StepAction(LemonIcons.Minus, "Menos $name", { onStep(-1) }, iconSize = 20.dp)
-        Box(Modifier.widthIn(min = 28.dp), contentAlignment = Alignment.Center) {
-            RollingNumber("$value", value.toDouble(), MaterialTheme.typography.titleLarge)
-        }
-        StepAction(LemonIcons.Plus, "Más $name", { onStep(1) }, iconSize = 20.dp)
     }
 }
