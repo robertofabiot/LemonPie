@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,17 +19,24 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -39,6 +47,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +55,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.example.lemonpieapp.ui.theme.Cream
@@ -112,6 +122,18 @@ fun Page(
     }
 }
 
+/**
+ * Deja que el contenido se salga [side] de cada margen. Sirve para que un texto con fondo o con
+ * área táctil propia quede alineado con el resto de la pantalla.
+ */
+fun Modifier.bleed(side: Dp): Modifier = layout { measurable, constraints ->
+    val extra = side.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + 2 * extra))
+    layout((placeable.width - 2 * extra).coerceIn(constraints.minWidth, constraints.maxWidth), placeable.height) {
+        placeable.place(-extra, 0)
+    }
+}
+
 /** Título de una sección principal, con una acción opcional a la derecha. */
 @Composable
 fun TabTitle(text: String, action: @Composable () -> Unit = {}) {
@@ -133,7 +155,27 @@ fun Title(text: String, modifier: Modifier = Modifier) =
 fun SoftText(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, color = SoftInk, style = MaterialTheme.typography.bodyLarge)
 
-/** Un texto que se edita donde está, sin caja alrededor. */
+/** El nombre de lo que muestra la pantalla. Se edita tocándolo y se guarda al escribir. */
+@Composable
+fun TitleField(id: Int, name: String, onRename: (String) -> Unit, label: String, sharedKey: String) {
+    var text by rememberSaveable(id) { mutableStateOf(name) }
+    PlainField(
+        text, { text = it; onRename(it) }, label,
+        Modifier.padding(top = 12.dp).width(IntrinsicSize.Max).sharedName(sharedKey),
+        placeholder = "Nombre"
+    )
+}
+
+/** Lo que se acaba de quitar, con la opción de devolverlo. */
+@Composable
+fun UndoNotice(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        SoftText(text, Modifier.weight(1f, fill = false))
+        TextAction("Deshacer", onUndo)
+    }
+}
+
+/** Un texto que se edita donde está, sin caja alrededor. Si es largo, sigue en otra línea. */
 @Composable
 fun PlainField(
     value: String,
@@ -147,10 +189,10 @@ fun PlainField(
 ) {
     BasicTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(it.replace("\n", "")) },
         modifier = modifier.semantics { contentDescription = label },
         textStyle = style.copy(color = Ink),
-        singleLine = true,
+        singleLine = keyboardType == KeyboardType.Decimal,
         cursorBrush = SolidColor(Ink),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences, keyboardType = keyboardType, imeAction = ImeAction.Done
@@ -180,19 +222,27 @@ fun PromptPage(
     options: @Composable ColumnScope.() -> Unit = {}
 ) {
     val focus = remember { FocusRequester() }
+    // Un doble toque, o el botón y el teclado a la vez, no crean dos.
+    var isConfirmed by remember { mutableStateOf(false) }
+    val confirmOnce = {
+        if (isValid && !isConfirmed) {
+            isConfirmed = true
+            onConfirm()
+        }
+    }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Page(
         navigation = LemonIcons.Close,
         navigationLabel = "Cancelar",
         onNavigation = onBack,
-        bottom = { LemonButton(confirm, onConfirm, enabled = isValid) }
+        bottom = { LemonButton(confirm, confirmOnce, enabled = isValid) }
     ) {
         PlainField(
             value, onValueChange, placeholder,
-            Modifier.fillMaxWidth().padding(top = 14.dp).focusRequester(focus),
-            style, placeholder, keyboardType
-        ) { if (isValid) onConfirm() }
-        options()
+            Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
+            style, placeholder, keyboardType, confirmOnce
+        )
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = PageFade), content = options)
     }
 }
 

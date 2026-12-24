@@ -11,8 +11,11 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
+import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
+import com.example.lemonpieapp.ui.viewmodels.RoutineViewModel
 import com.example.lemonpieapp.ui.viewmodels.WorkoutState
 import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +31,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -135,7 +139,7 @@ class ViewModelsTest {
         viewModel.saveSet(rir = 0) // Un segundo toque no anota otra serie
 
         val next = viewModel.training { it.setNumber == 2 }
-        assertEquals(first.weight + 2.5, next.weight, 0.0)
+        assertEquals(first.weight!! + 2.5, next.weight!!, 0.0)
         assertEquals(first.reps, next.reps)
         assertNotNull(viewModel.rest.await { true })
         val saved = savedSets(first.exerciseId).single()
@@ -174,5 +178,62 @@ class ViewModelsTest {
 
         viewModel.state.await { it is WorkoutState.Finished }
         assertEquals(total, (1..20).sumOf { savedSets(it).size })
+    }
+
+    @Test
+    fun `un ejercicio sin peso no pide peso ni cambia el de los demas`() = runBlocking {
+        val id = repository.createExercise("Fondos", equipmentTypeId = 6, isUnilateral = true)
+        repository.addExerciseToRoutine(2, id)
+        repository.addExerciseToRoutine(2, 1)
+        repeat(2) { repository.changeTargetSets(repository.getExercisesWithDetailsForRoutine(2).first().first().routineExercise.id, -1) }
+        val viewModel = WorkoutViewModel(repository, SavedStateHandle(mapOf("routineId" to 2)))
+
+        val fondos = viewModel.training()
+        assertNull(fondos.weight)
+        assertTrue(fondos.isUnilateral)
+        viewModel.saveSet(rir = 1)
+
+        assertEquals(60.0, viewModel.training { it.exerciseId == 1 }.weight!!, 0.0)
+        assertEquals(0.0, savedSets(id).single().weightUsed, 0.0)
+    }
+
+    // --- Rutinas y ejercicios ---
+
+    @Test
+    fun `al agregar un ejercicio solo ofrece los que faltan y lo deja abierto en la rutina`() = runBlocking {
+        val inRoutine = SavedStateHandle(mapOf("routineId" to 1))
+        val routine = RoutineViewModel(repository, inRoutine)
+        val picker = ExercisesViewModel(repository, inRoutine)
+        routine.plan.await { it.exercises.size == 3 }
+        assertTrue(picker.exercises.await { true }.isEmpty())
+        assertNull(routine.openId.value)
+
+        picker.create(" Aperturas ", equipmentTypeId = 3, isUnilateral = false) {}
+
+        val added = routine.plan.await { it.exercises.size == 4 }.exercises.last()
+        assertEquals("Aperturas", added.exercise.name)
+        assertEquals(added.routineExercise.id, routine.openId.await { true })
+        assertTrue(picker.exercises.await { it.isEmpty() }.isEmpty())
+    }
+
+    @Test
+    fun `mis ejercicios se ordenan por nombre sin separar los acentos`() = runBlocking {
+        repository.createExercise("Zancadas", 3, false)
+        repository.createExercise("Ángel invertido", 6, false)
+        val names = ExercisesViewModel(repository, SavedStateHandle()).exercises.await { it.size == 5 }.map { it.name }
+        assertEquals(listOf("Ángel invertido", "Extensión de tríceps", "Press de banca", "Press militar", "Zancadas"), names)
+    }
+
+    @Test
+    fun `los cambios de un ejercicio se guardan al hacerlos`() = runBlocking {
+        val viewModel = ExerciseViewModel(repository, SavedStateHandle(mapOf("exerciseId" to 1)))
+        viewModel.rename("Banca plana")
+        viewModel.rename("  ")
+        viewModel.setEquipment(3)
+        viewModel.setUnilateral(true)
+
+        val state = viewModel.state.await { it.exercise.isUnilateral && it.exercise.equipmentTypeId == 3 }
+        assertEquals("Banca plana", state.exercise.name)
+        assertTrue(state.equipment.none { it.loadType == LoadType.PLATES })
     }
 }

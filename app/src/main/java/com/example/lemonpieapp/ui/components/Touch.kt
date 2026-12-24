@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -116,7 +117,7 @@ fun IconAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: 
 
 /** Botón de más o menos: un toque da un paso y mantenerlo presionado repite cada vez más rápido. */
 @Composable
-fun StepAction(icon: ImageVector, label: String, onStep: () -> Unit, modifier: Modifier = Modifier) {
+fun StepAction(icon: ImageVector, label: String, onStep: () -> Unit, modifier: Modifier = Modifier, iconSize: Dp = 30.dp) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val haptics = LocalHapticFeedback.current
@@ -142,7 +143,7 @@ fun StepAction(icon: ImageVector, label: String, onStep: () -> Unit, modifier: M
         modifier.size(48.dp).pressable(pressedScale = 0.75f, source = source) { if (!repeated) step() },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = label, tint = Ink, modifier = Modifier.size(30.dp))
+        Icon(icon, contentDescription = label, tint = Ink, modifier = Modifier.size(iconSize))
     }
 }
 
@@ -164,6 +165,11 @@ fun ListRow(
         Box(Modifier.weight(1f)) {
             Text(title, Modifier.sharedName(sharedKey), style = MaterialTheme.typography.titleLarge)
         }
-        if (detail.isNotEmpty()) Text(detail, color = SoftInk, style = MaterialTheme.typography.bodyLarge)
+        if (detail.isNotEmpty()) {
+            Text(
+                detail, Modifier.widthIn(max = 190.dp),
+                color = SoftInk, textAlign = TextAlign.End, style = MaterialTheme.typography.bodyLarge
+            )
+        }
     }
 }

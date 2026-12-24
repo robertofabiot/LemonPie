@@ -1,6 +1,7 @@
 package com.example.lemonpieapp.data.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
@@ -35,10 +36,79 @@ interface RoutineDao {
     @Query("SELECT * FROM routines WHERE id = :routineId")
     suspend fun getRoutineById(routineId: Int): Routine?
 
+    @Query("UPDATE routines SET name = :name WHERE id = :routineId")
+    suspend fun renameRoutine(routineId: Int, name: String): Int
+
+    /** Agrega el día si no estaba y lo quita si estaba. */
+    @Query("UPDATE routines SET weekDays = (weekDays | :day) - (weekDays & :day) WHERE id = :routineId")
+    suspend fun toggleWeekDay(routineId: Int, day: Int): Int
+
     @Transaction
-    @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId ORDER BY orderIndex ASC")
+    @Query("SELECT * FROM routine_exercises WHERE routineId = :routineId ORDER BY orderIndex, id")
     fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>>
 
+    @Query("SELECT COALESCE(MAX(orderIndex), 0) FROM routine_exercises WHERE routineId = :routineId")
+    suspend fun getLastOrderIndex(routineId: Int): Int
+
+    /** Agrega el ejercicio al final de la rutina. */
+    @Transaction
+    suspend fun addExercise(routineId: Int, exerciseId: Int, sets: Int, reps: Int) {
+        val order = getLastOrderIndex(routineId) + 1
+        insertRoutineExercise(
+            RoutineExercise(routineId = routineId, exerciseId = exerciseId, targetSets = sets, targetReps = reps, orderIndex = order)
+        )
+    }
+
+    @Delete
+    suspend fun deleteRoutineExercise(routineExercise: RoutineExercise): Int
+
+    // Suman sobre el valor guardado, y no sobre el que se ve, para no perder pasos al ir rápido.
+    @Query("UPDATE routine_exercises SET targetSets = MIN(MAX(targetSets + :change, 1), :max) WHERE id = :id")
+    suspend fun changeTargetSets(id: Int, change: Int, max: Int): Int
+
+    @Query("UPDATE routine_exercises SET targetReps = MIN(MAX(targetReps + :change, 1), :max) WHERE id = :id")
+    suspend fun changeTargetReps(id: Int, change: Int, max: Int): Int
+
+    @Query("UPDATE routine_exercises SET orderIndex = :orderIndex WHERE id = :id")
+    suspend fun setOrderIndex(id: Int, orderIndex: Int): Int
+
+    /** Deja los ejercicios de una rutina en el orden de [ids]. */
+    @Transaction
+    suspend fun reorderExercises(ids: List<Int>) = ids.forEachIndexed { index, id -> setOrderIndex(id, index + 1) }
+
+    // --- Ejercicios ---
+    @Query("SELECT * FROM exercises WHERE isArchived = 0")
+    fun getActiveExercises(): Flow<List<Exercise>>
+
+    @Query("UPDATE exercises SET name = :name WHERE id = :exerciseId")
+    suspend fun renameExercise(exerciseId: Int, name: String): Int
+
+    @Query("UPDATE exercises SET equipmentTypeId = :equipmentTypeId WHERE id = :exerciseId")
+    suspend fun setExerciseEquipment(exerciseId: Int, equipmentTypeId: Int): Int
+
+    @Query("UPDATE exercises SET isUnilateral = :isUnilateral WHERE id = :exerciseId")
+    suspend fun setExerciseUnilateral(exerciseId: Int, isUnilateral: Boolean): Int
+
+    @Query("DELETE FROM routine_exercises WHERE exerciseId = :exerciseId")
+    suspend fun removeExerciseFromRoutines(exerciseId: Int): Int
+
+    @Query("SELECT COUNT(*) FROM set_records WHERE exerciseId = :exerciseId")
+    suspend fun countSets(exerciseId: Int): Int
+
+    @Query("UPDATE exercises SET isArchived = 1 WHERE id = :exerciseId")
+    suspend fun archiveExercise(exerciseId: Int): Int
+
+    @Query("DELETE FROM exercises WHERE id = :exerciseId")
+    suspend fun deleteExerciseRow(exerciseId: Int): Int
+
+    /** Lo quita de las rutinas y lo borra, o lo archiva si tiene series registradas. */
+    @Transaction
+    suspend fun removeExercise(exerciseId: Int) {
+        removeExerciseFromRoutines(exerciseId)
+        if (countSets(exerciseId) > 0) archiveExercise(exerciseId) else deleteExerciseRow(exerciseId)
+    }
+
+    // --- Borrar rutinas ---
     @Query("DELETE FROM workout_sessions WHERE routineId = :routineId AND id NOT IN (SELECT sessionId FROM set_records)")
     suspend fun deleteEmptySessions(routineId: Int): Int
 

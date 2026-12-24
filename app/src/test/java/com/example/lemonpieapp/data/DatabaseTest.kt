@@ -9,6 +9,7 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.domain.WeekDay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -133,5 +134,60 @@ class DatabaseTest {
         repository.addInventory(twentyKg.copy(unit = WeightUnit.LB))
 
         assertEquals(listOf(WeightUnit.KG, WeightUnit.LB), repository.getInventoryForProfile(9).first().map { it.unit })
+    }
+
+    // --- Rutinas y ejercicios ---
+
+    private suspend fun planned(routineId: Int = 1) = repository.getExercisesWithDetailsForRoutine(routineId).first()
+
+    @Test
+    fun `los dias de una rutina se agregan y se quitan sin tocar los demas`() = runBlocking {
+        suspend fun days() = repository.routines.first().first { it.id == 2 }.weekDays
+        repository.toggleWeekDay(2, WeekDay.MONDAY)
+        repository.toggleWeekDay(2, WeekDay.SUNDAY)
+        assertEquals(WeekDay.MONDAY.bit + WeekDay.SUNDAY.bit, days())
+
+        repository.toggleWeekDay(2, WeekDay.MONDAY)
+        assertEquals(WeekDay.SUNDAY.bit, days())
+    }
+
+    @Test
+    fun `un ejercicio se agrega al final, se reordena y vuelve a su lugar al deshacer`() = runBlocking {
+        val id = repository.createExercise("Fondos", equipmentTypeId = 6, isUnilateral = false)
+        repository.addExerciseToRoutine(1, id)
+        assertEquals(listOf("Press de banca", "Press militar", "Extensión de tríceps", "Fondos"), planned().map { it.exercise.name })
+
+        repository.reorderExercises(planned().map { it.routineExercise.id }.reversed())
+        val reversed = planned()
+        assertEquals(listOf("Fondos", "Extensión de tríceps", "Press militar", "Press de banca"), reversed.map { it.exercise.name })
+
+        repository.removeFromRoutine(reversed[1].routineExercise)
+        assertEquals(3, planned().size)
+        repository.restoreToRoutine(reversed[1].routineExercise)
+        assertEquals(reversed, planned())
+    }
+
+    @Test
+    fun `las series y repeticiones no salen de sus limites`() = runBlocking {
+        val id = planned().first().routineExercise.id
+        repository.changeTargetSets(id, -10)
+        repository.changeTargetReps(id, +500)
+
+        val goal = planned().first().routineExercise
+        assertEquals(1, goal.targetSets)
+        assertEquals(100, goal.targetReps)
+    }
+
+    @Test
+    fun `borrar un ejercicio lo quita de las rutinas y archiva solo si tiene historial`() = runBlocking {
+        val sessionId = repository.createWorkoutSession(routineId = 1)
+        registerSet(sessionId, exerciseId = 1)
+
+        repository.removeExercise(1)
+        repository.removeExercise(2)
+
+        assertEquals(listOf(3), repository.exercises.first().map { it.id })
+        assertEquals(listOf(3), planned().map { it.exercise.id })
+        assertEquals(1, db.workoutDao().getSetsForExerciseInSession(sessionId, exerciseId = 1).size)
     }
 }

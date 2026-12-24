@@ -51,9 +51,13 @@ import com.example.lemonpieapp.ui.components.LocalSharedScope
 import com.example.lemonpieapp.ui.components.PageMargin
 import com.example.lemonpieapp.ui.components.TabBarHeight
 import com.example.lemonpieapp.ui.components.pressable
+import com.example.lemonpieapp.ui.screens.AddExerciseScreen
+import com.example.lemonpieapp.ui.screens.ExerciseScreen
+import com.example.lemonpieapp.ui.screens.ExercisesScreen
 import com.example.lemonpieapp.ui.screens.GymScreen
 import com.example.lemonpieapp.ui.screens.HomeScreen
 import com.example.lemonpieapp.ui.screens.NewEquipmentScreen
+import com.example.lemonpieapp.ui.screens.NewExerciseScreen
 import com.example.lemonpieapp.ui.screens.NewGymScreen
 import com.example.lemonpieapp.ui.screens.NewRoutineScreen
 import com.example.lemonpieapp.ui.screens.NewWeightScreen
@@ -73,6 +77,7 @@ private enum class Tab(val route: String, val label: String) {
 }
 
 private const val WORKOUT = "workout/{routineId}"
+private const val ROUTINE = "routine/{routineId}"
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -101,6 +106,7 @@ private fun NavGraphBuilder.destinations(controller: NavHostController) {
     page(Tab.HOME.route) { entry ->
         HomeScreen(
             onStart = { entry.whenReady { controller.navigate("workout/$it") } },
+            onOpenRoutine = { entry.whenReady { controller.navigate("routine/$it") } },
             onCreateRoutine = { entry.whenReady { controller.navigate("routines/new") } }
         )
     }
@@ -111,11 +117,53 @@ private fun NavGraphBuilder.destinations(controller: NavHostController) {
     page(Tab.ROUTINES.route) { entry ->
         RoutinesScreen(
             onOpen = { entry.whenReady { controller.navigate("routine/$it") } },
-            onCreate = { entry.whenReady { controller.navigate("routines/new") } }
+            onCreate = { entry.whenReady { controller.navigate("routines/new") } },
+            onOpenExercises = { entry.whenReady { controller.navigate("exercises") } }
         )
     }
-    page("routines/new") { entry -> NewRoutineScreen(onBack = { entry.whenReady { controller.popBackStack() } }) }
-    page("routine/{routineId}", "routineId") { entry -> RoutineScreen(onBack = { entry.whenReady { controller.popBackStack() } }) }
+    page("routines/new") { entry ->
+        NewRoutineScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            // Una rutina nueva se abre enseguida, para cargarle los días y los ejercicios.
+            onCreated = { id ->
+                entry.whenReady { controller.navigate("routine/$id") { popUpTo("routines/new") { inclusive = true } } }
+            }
+        )
+    }
+    page(ROUTINE, "routineId") { entry ->
+        RoutineScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            onAddExercise = { entry.whenReady { controller.navigate("routine/${entry.id("routineId")}/exercises") } }
+        )
+    }
+    page("$ROUTINE/exercises", "routineId") { entry ->
+        AddExerciseScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            onCreate = { entry.whenReady { controller.navigate("routine/${entry.id("routineId")}/exercises/new") } }
+        )
+    }
+    page("$ROUTINE/exercises/new", "routineId") { entry ->
+        NewExerciseScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            // Ya quedó en la rutina: vuelve directo a ella.
+            onCreated = { entry.whenReady { controller.popBackStack(ROUTINE, inclusive = false) } }
+        )
+    }
+
+    page("exercises") { entry ->
+        ExercisesScreen(
+            onBack = { entry.whenReady { controller.popBackStack() } },
+            onOpen = { entry.whenReady { controller.navigate("exercise/$it") } },
+            onCreate = { entry.whenReady { controller.navigate("exercises/new") } }
+        )
+    }
+    page("exercises/new") { entry ->
+        val goBack: () -> Unit = { entry.whenReady { controller.popBackStack() } }
+        NewExerciseScreen(onBack = goBack, onCreated = goBack)
+    }
+    page("exercise/{exerciseId}", "exerciseId") { entry ->
+        ExerciseScreen(onBack = { entry.whenReady { controller.popBackStack() } })
+    }
 
     page(Tab.SETTINGS.route) { entry ->
         SettingsScreen(

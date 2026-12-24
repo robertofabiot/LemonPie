@@ -113,6 +113,6 @@ Cada serie apunta al ejercicio y copia el objetivo de ese momento, así que edit
 
 ## Reglas
 
-- **El historial no se pierde.** Una rutina con series registradas no se borra: se archiva. La base impide borrar un ejercicio con historial.
+- **El historial no se pierde.** Una rutina o un ejercicio con series registradas no se borra: se archiva. Un ejercicio borrado o archivado también sale de las rutinas.
 - **Datos iniciales.** `DatabaseSeed` los inserta en la misma transacción que crea las tablas.
 - **Cambios de esquema.** Todo cambio sube la versión y lleva su migración. Los esquemas exportados están en `app/schemas`. Si falta una migración, la app falla al abrir en lugar de borrar los datos.

@@ -4,14 +4,17 @@ import com.example.lemonpieapp.data.dao.InventoryDao
 import com.example.lemonpieapp.data.dao.RoutineDao
 import com.example.lemonpieapp.data.dao.WorkoutDao
 import com.example.lemonpieapp.data.entities.EquipmentType
+import com.example.lemonpieapp.data.entities.Exercise
 import com.example.lemonpieapp.data.entities.GymProfile
 import com.example.lemonpieapp.data.entities.Inventory
 import com.example.lemonpieapp.data.entities.LoadType
 import com.example.lemonpieapp.data.entities.Routine
+import com.example.lemonpieapp.data.entities.RoutineExercise
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WorkoutSession
+import com.example.lemonpieapp.domain.WeekDay
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
@@ -23,8 +26,16 @@ class LemonPieRepository @Inject constructor(
     // --- Rutinas ---
     val routines: Flow<List<Routine>> = routineDao.getActiveRoutines()
 
-    suspend fun createNewRoutine(name: String) {
-        routineDao.insertRoutine(Routine(name = name))
+    /** Crea la rutina y devuelve su id. */
+    suspend fun createNewRoutine(name: String): Int = routineDao.insertRoutine(Routine(name = name)).toInt()
+
+    suspend fun renameRoutine(routineId: Int, name: String) {
+        routineDao.renameRoutine(routineId, name)
+    }
+
+    /** Agrega el día si no estaba y lo quita si estaba. */
+    suspend fun toggleWeekDay(routineId: Int, day: WeekDay) {
+        routineDao.toggleWeekDay(routineId, day.bit)
     }
 
     /** Borra la rutina, o la archiva si ya tiene entrenamientos. */
@@ -32,6 +43,50 @@ class LemonPieRepository @Inject constructor(
 
     fun getExercisesWithDetailsForRoutine(routineId: Int): Flow<List<RoutineExerciseWithExercise>> =
         routineDao.getExercisesWithDetailsForRoutine(routineId)
+
+    suspend fun addExerciseToRoutine(routineId: Int, exerciseId: Int) =
+        routineDao.addExercise(routineId, exerciseId, DEFAULT_SETS, DEFAULT_REPS)
+
+    suspend fun removeFromRoutine(routineExercise: RoutineExercise) {
+        routineDao.deleteRoutineExercise(routineExercise)
+    }
+
+    /** Devuelve un ejercicio recién quitado a su lugar, con sus series y repeticiones. */
+    suspend fun restoreToRoutine(routineExercise: RoutineExercise) {
+        routineDao.insertRoutineExercise(routineExercise)
+    }
+
+    suspend fun changeTargetSets(routineExerciseId: Int, change: Int) {
+        routineDao.changeTargetSets(routineExerciseId, change, MAX_SETS)
+    }
+
+    suspend fun changeTargetReps(routineExerciseId: Int, change: Int) {
+        routineDao.changeTargetReps(routineExerciseId, change, MAX_REPS)
+    }
+
+    suspend fun reorderExercises(routineExerciseIds: List<Int>) = routineDao.reorderExercises(routineExerciseIds)
+
+    // --- Ejercicios ---
+    val exercises: Flow<List<Exercise>> = routineDao.getActiveExercises()
+
+    /** Crea el ejercicio y devuelve su id. */
+    suspend fun createExercise(name: String, equipmentTypeId: Int, isUnilateral: Boolean): Int =
+        routineDao.insertExercise(Exercise(name = name, equipmentTypeId = equipmentTypeId, isUnilateral = isUnilateral)).toInt()
+
+    suspend fun renameExercise(exerciseId: Int, name: String) {
+        routineDao.renameExercise(exerciseId, name)
+    }
+
+    suspend fun setExerciseEquipment(exerciseId: Int, equipmentTypeId: Int) {
+        routineDao.setExerciseEquipment(exerciseId, equipmentTypeId)
+    }
+
+    suspend fun setExerciseUnilateral(exerciseId: Int, isUnilateral: Boolean) {
+        routineDao.setExerciseUnilateral(exerciseId, isUnilateral)
+    }
+
+    /** Lo quita de las rutinas y lo borra, o lo archiva si ya tiene series. */
+    suspend fun removeExercise(exerciseId: Int) = routineDao.removeExercise(exerciseId)
 
     // --- Entrenamiento ---
     suspend fun createWorkoutSession(routineId: Int): Int {
@@ -91,5 +146,12 @@ class LemonPieRepository @Inject constructor(
 
     suspend fun addEquipmentType(name: String, loadType: LoadType) {
         routineDao.insertEquipmentType(EquipmentType(name = name, loadType = loadType))
+    }
+
+    private companion object {
+        const val DEFAULT_SETS = 3
+        const val DEFAULT_REPS = 10
+        const val MAX_SETS = 20
+        const val MAX_REPS = 100
     }
 }
