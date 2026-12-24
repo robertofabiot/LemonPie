@@ -8,6 +8,8 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import com.example.lemonpieapp.domain.PlannedExercise
+import com.example.lemonpieapp.domain.SetResult
+import com.example.lemonpieapp.domain.Squeeze
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.domain.result
 import com.example.lemonpieapp.domain.step
@@ -34,7 +36,9 @@ sealed interface WorkoutState {
         val weights: List<Weight>,
         val reps: Int,
         val targetReps: Int,
-        val isUnilateral: Boolean
+        val isUnilateral: Boolean,
+        /** La serie anterior, si falló y por eso esta empieza con menos peso. */
+        val failedSet: SetResult? = null
     ) : WorkoutState {
         /** La primera vez no hay de dónde sacar el peso, así que se pregunta. */
         val mustChooseWeight: Boolean get() = weight == null && weights.isNotEmpty()
@@ -158,17 +162,22 @@ class WorkoutViewModel @Inject constructor(
             return
         }
         val (exercise, target) = set.planned.item.run { exercise to routineExercise }
-        val last = correcting ?: records.lastOrNull { it.exerciseId == exercise.id }
+        val weights = set.planned.weights
+        val last = records.lastOrNull { it.exerciseId == exercise.id && correcting == null }?.result
+        val weight = correcting?.result?.weight
+            ?: last?.let { Squeeze.nextSetWeight(it, target.targetReps, weights) }
+            ?: set.planned.weight
         _state.value = WorkoutState.Training(
             exerciseId = exercise.id,
             exerciseName = exercise.name,
             setNumber = set.number,
             totalSets = target.targetSets,
-            weight = if (set.planned.weights.isEmpty()) null else last?.result?.weight ?: set.planned.weight,
-            weights = set.planned.weights,
+            weight = weight.takeIf { weights.isNotEmpty() },
+            weights = weights,
             reps = correcting?.repsCompleted ?: target.targetReps,
             targetReps = target.targetReps,
-            isUnilateral = exercise.isUnilateral
+            isUnilateral = exercise.isUnilateral,
+            failedSet = last.takeIf { it?.weight != weight }
         )
     }
 

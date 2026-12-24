@@ -1,8 +1,11 @@
 package com.example.lemonpieapp.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -173,7 +176,8 @@ private fun SetNumbers(
         ) {
             Column {
                 ExerciseTitle(set)
-                Spacer(Modifier.heightIn(min = numberHeight * 0.3f))
+                // El aviso usa el espacio que ya había, para no empujar lo demás.
+                Box(Modifier.heightIn(min = numberHeight * 0.3f)) { FailedSetNote(set) }
                 if (set.weight != null) {
                     BigNumber(
                         formatWeight(set.weight.value), set.weight.kg, set.weight.unit.label, "peso", numberHeight, onWeight,
@@ -211,6 +215,25 @@ private fun ExerciseTitle(set: WorkoutState.Training) {
         contentKey = { it.exerciseId },
         label = "ejercicio"
     ) { shown -> Title(shown.exerciseName, Modifier.sharedName(titleKey(shown))) }
+}
+
+/** Por qué bajó el peso. Se va si se vuelve al de antes. */
+@Composable
+private fun FailedSetNote(set: WorkoutState.Training) {
+    val failed = set.failedSet?.takeIf { set.weight != null && set.weight.kg < it.weight.kg }
+    val shown = rememberLast(failed)
+    AnimatedVisibility(
+        failed != null,
+        enter = expandVertically(Motion.settle()) + fadeIn(Motion.page()),
+        exit = shrinkVertically(Motion.settle()) + fadeOut(Motion.quick())
+    ) {
+        if (shown != null) {
+            SoftText(
+                "Bajó de ${formatWeight(shown.weight.value)}: hiciste ${shown.reps} de ${set.targetReps}.",
+                Modifier.padding(top = 4.dp)
+            )
+        }
+    }
 }
 
 /** Un número enorme con su unidad y los botones para cambiarlo debajo. */

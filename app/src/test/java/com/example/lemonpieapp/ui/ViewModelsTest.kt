@@ -11,6 +11,7 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.repository.LemonPieRepository
+import com.example.lemonpieapp.domain.SetResult
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
@@ -200,6 +201,29 @@ class ViewModelsTest {
 
         // 40 kg, 10 de 10 y con margen: un 5 % más son 42 kg, y el primero que hay es 42,5.
         assertEquals(kg(42.5), workoutViewModel().training().weight)
+    }
+
+    @Test
+    fun `despues de una serie fallida baja al peso anterior y dice por que`() = runBlocking {
+        val viewModel = workoutViewModel()
+        viewModel.start(60.0)
+        viewModel.changeReps(-6) // 4 de 10
+        viewModel.saveSet(rir = 0)
+
+        val next = viewModel.training { it.setNumber == 2 }
+        assertEquals(kg(57.5), next.weight)
+        assertEquals(SetResult(kg(60.0), reps = 4, rir = 0), next.failedSet)
+        assertEquals(10, next.reps)
+
+        // Al corregirla con las repeticiones que faltaban, el peso ya no baja.
+        viewModel.rest.await { true }
+        viewModel.correctLastSet()
+        assertEquals(kg(60.0), viewModel.training { it.setNumber == 1 }.weight)
+        viewModel.changeReps(3)
+        viewModel.saveSet(rir = 0)
+        val corrected = viewModel.training { it.setNumber == 2 }
+        assertEquals(kg(60.0), corrected.weight)
+        assertNull(corrected.failedSet)
     }
 
     @Test
