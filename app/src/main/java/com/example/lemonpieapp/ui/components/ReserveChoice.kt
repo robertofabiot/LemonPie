@@ -32,9 +32,9 @@ import com.example.lemonpieapp.ui.theme.Lemon
 
 /** Tocar una opción anota la serie: es el único paso para guardarla. */
 @Composable
-fun ReserveChoice(modifier: Modifier, onSave: (Int, Offset) -> Unit) {
+fun ReserveChoice(onSave: (Int, Offset) -> Unit) {
     val haptics = LocalHapticFeedback.current
-    Column(modifier) {
+    Column {
         SoftText("¿Cuántas más podías hacer?")
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(18.dp)) {
             listOf("0", "1", "2", "3+").forEachIndexed { rir, text ->

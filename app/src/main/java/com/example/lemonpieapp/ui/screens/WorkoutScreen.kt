@@ -14,18 +14,13 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,13 +40,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.rest.RestNotice
-import com.example.lemonpieapp.ui.components.BigNumber
 import com.example.lemonpieapp.ui.components.LemonButton
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.LocalPageScope
 import com.example.lemonpieapp.ui.components.Page
 import com.example.lemonpieapp.ui.components.ReserveChoice
 import com.example.lemonpieapp.ui.components.RollingNumber
+import com.example.lemonpieapp.ui.components.SetNumbers
 import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.Title
 import com.example.lemonpieapp.ui.components.WeightWheel
@@ -142,7 +137,13 @@ private fun TrainingLayer(
             label = "serie"
         ) { shown ->
             CompositionLocalProvider(LocalPageScope provides this) {
-                if (shown.mustChooseWeight) FirstWeight(shown, onChoose) else SetNumbers(shown, onWeight, onReps, onSave)
+                if (shown.mustChooseWeight) FirstWeight(shown, onChoose)
+                else SetNumbers(
+                    shown.weight, shown.reps, shown.isUnilateral, onWeight, onReps,
+                    weightModifier = Modifier.sharedName(weightKey(shown)),
+                    title = { ExerciseTitle(shown) },
+                    note = { FailedSetNote(shown) }
+                ) { ReserveChoice(onSave) }
             }
         }
     }
@@ -162,38 +163,6 @@ private fun FirstWeight(set: WorkoutState.Training, onChoose: (Weight) -> Unit) 
             SoftText("Primera vez: elige con qué peso empezar.", Modifier.padding(top = 8.dp))
             WeightWheel(set.weights, { chosen = it }, numberHeight, Modifier.weight(1f).fillMaxWidth(), weightKey(set))
             LemonButton("Empezar con ${formatWeight(chosen)}", { onChoose(chosen) })
-        }
-    }
-}
-
-@Composable
-private fun SetNumbers(
-    set: WorkoutState.Training,
-    onWeight: (Boolean) -> Unit,
-    onReps: (Boolean) -> Unit,
-    onSave: (Int, Offset) -> Unit
-) {
-    BoxWithConstraints {
-        val numberHeight = numberHeight(maxHeight)
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                ExerciseTitle(set)
-                // El aviso usa el espacio que ya había, para no empujar lo demás.
-                Box(Modifier.heightIn(min = numberHeight * 0.3f)) { FailedSetNote(set) }
-                if (set.weight != null) {
-                    BigNumber(
-                        formatWeight(set.weight.value), set.weight.kg, set.weight.unit.label, "peso", numberHeight, onWeight,
-                        Modifier.sharedName(weightKey(set))
-                    )
-                    Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
-                }
-                val unit = if (set.isUnilateral) "repeticiones por lado" else "repeticiones"
-                BigNumber("${set.reps}", set.reps.toDouble(), unit, "repeticiones", numberHeight, onReps)
-            }
-            ReserveChoice(Modifier.padding(top = 20.dp), onSave)
         }
     }
 }
