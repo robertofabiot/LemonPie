@@ -3,10 +3,12 @@ package com.example.lemonpieapp.data.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.example.lemonpieapp.data.entities.LastSet
 import com.example.lemonpieapp.data.entities.PastWorkout
 import com.example.lemonpieapp.data.entities.SetRecord
+import com.example.lemonpieapp.data.entities.SetWithExercise
 import com.example.lemonpieapp.data.entities.WorkoutSession
 import kotlinx.coroutines.flow.Flow
 
@@ -34,6 +36,11 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM set_records WHERE sessionId = :sessionId ORDER BY id")
     suspend fun getSets(sessionId: Int): List<SetRecord>
+
+    /** Las series de un entrenamiento con su ejercicio, en el orden en que se anotaron. */
+    @Transaction
+    @Query("SELECT * FROM set_records WHERE sessionId = :sessionId ORDER BY id")
+    fun getSetsWithExercise(sessionId: Int): Flow<List<SetWithExercise>>
 
     @Query("UPDATE workout_sessions SET finishedAt = :finishedAt WHERE id = :sessionId")
     suspend fun finishSession(sessionId: Int, finishedAt: Long): Int

@@ -13,6 +13,7 @@ import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExercise
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
+import com.example.lemonpieapp.data.entities.SetWithExercise
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WorkoutSession
 import com.example.lemonpieapp.domain.PlannedExercise
@@ -169,6 +170,8 @@ class LemonPieRepository @Inject constructor(
 
     // --- Historial ---
     val pastWorkouts: Flow<List<PastWorkout>> = workoutDao.getPastWorkouts()
+
+    fun getSetsWithExercise(sessionId: Int): Flow<List<SetWithExercise>> = workoutDao.getSetsWithExercise(sessionId)
 
     // --- Gimnasios e inventario ---
     fun getAllGymProfiles(): Flow<List<GymProfile>> = inventoryDao.getAllGymProfiles()
