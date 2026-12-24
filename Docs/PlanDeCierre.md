@@ -1,0 +1,149 @@
+# Plan de cierre de LemonPie
+
+Estado revisado el 2026-12-24 sobre el commit `d9d317a`. [FasesFuturas.md](FasesFuturas.md) describe la idea original; donde se contradigan, vale este documento.
+
+## Qué es la versión 1.0
+
+Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y cuántas repeticiones. El peso sale de lo que hiciste la vez pasada.
+
+**Terminada** significa: APK firmado en GitHub Releases, con licencia MIT.
+
+**Fuera de alcance:** nube, cuentas, Google Play, comparaciones, gráficos, rachas, insignias, periodización y deloads programados.
+
+## Estado por fase
+
+| Fase | Estado | Hecho | Falta |
+|---|---|---|---|
+| 1. Perfiles e inventario | Lista | Crear, borrar y activar gimnasios; pesos en kg y lb; categorías | Solo el diseño nuevo |
+| 2. Catálogo de ejercicios | Sin empezar | Solo la tabla y 3 ejercicios de ejemplo | Toda la interfaz |
+| 3. Constructor de rutinas | Mínima | Crear y borrar rutinas por nombre | Ejercicios, series, repeticiones, orden y días |
+| 4. Motor y entrenamiento | Solo la interfaz | Registro de series, contador, descanso | Todo el algoritmo y el selector de pesos reales |
+| 5. Historial y respaldo | Sin empezar | Las series se guardan | Historial, corrección, exportar e importar |
+
+## Decisiones cerradas
+
+### Ejercicios y rutinas
+
+- **Catálogo libre.** El usuario crea cualquier ejercicio. Al algoritmo no le importa cuál es: solo mira el equipo (barra, mancuerna, polea, máquina, peso corporal u otra categoría) y si es bilateral o unilateral.
+- **Bilateral o unilateral es del ejercicio**, no del equipo como ahora.
+- **Unilateral:** se anota una vez por serie, con las repeticiones del lado que hizo menos. Si ese número llega al objetivo, el otro lado también llegó.
+- **Qué toca hoy:** cada rutina se asigna a uno o más días de la semana. Si se falta, ese entrenamiento se saltea. Siempre se puede elegir otra rutina a mano.
+
+### Registro de cada serie
+
+- Peso, repeticiones y RIR con un toque: 0, 1, 2 o 3+.
+- **Peso anotado:** barra = total (barra + discos); mancuernas = el peso de una.
+
+### Peso de la próxima sesión
+
+El resultado es el **promedio de repeticiones** de las series hechas con el peso de la primera serie. Hay margen si alguna de ellas terminó con RIR > 0.
+
+| Resultado | Peso teórico | Peso real |
+|---|---|---|
+| Cumplió el objetivo, con margen | +5% | El primero disponible igual o mayor al teórico |
+| Cumplió el objetivo, sin margen | +2,5% | El primero disponible igual o mayor al teórico |
+| No cumplió, pero faltaron 2 o menos | Igual | El mismo |
+| Faltaron más de 2, sin margen | −10% | El primero disponible igual o menor al teórico |
+| Faltaron más de 2, con margen | Igual | El mismo |
+
+- **Cumplir siempre sube el peso.** 8 de 8 con mancuernas de 20 kg pasa a 22,5 kg. Esto reemplaza al "más cercano" de la sección 12 de [LemonPieAlgorithm.md](LemonPieAlgorithm.md), que volvía a dar 20 kg.
+- Si ya se usa el peso más alto o más bajo del gimnasio, se mantiene.
+- Si el peso a mantener no existe en el gimnasio activo, se usa el más cercano.
+- Se parte del último registro del ejercicio en la misma rutina; si no hay, del último en cualquier rutina. Sin historial, el peso arranca vacío.
+
+### Durante la sesión
+
+- **Serie fallida** (menos de la mitad del objetivo): la siguiente aparece con el peso inferior disponible y una línea que lo explica. Se puede volver al anterior.
+- **Descanso:** un tiempo general en ajustes, ±30 segundos en el momento y vibración al terminar, aun con la pantalla apagada.
+
+### Ejercicios sin peso
+
+Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si no, repite el objetivo. Con lastre se carga como otro ejercicio.
+
+### Inventario y datos
+
+- Varios gimnasios, con kg y lb. Se marca qué pesos existen, sin cantidades: se asume que hay discos suficientes.
+- Borrar una rutina o un ejercicio con historial lo archiva; los entrenamientos se conservan.
+
+### Diseño
+
+Dirección **"Pastel de limón"**, a partir del [logo](logo.png): clara y cálida, crema, merengue y amarillo, con formas redondeadas. Reemplaza al tema violeta oscuro. Un solo tema en la 1.0. El amarillo va en fondos y botones, no en textos, porque sobre crema no se lee.
+
+## Etapa 0. Base estable (lista)
+
+Va primero porque las demás dependen del esquema, y cambiarlo después cuesta más.
+
+- [x] `compileSdk` 35 → 36 y Room 2.6.1 → 2.7.2, compatible con KSP2.
+- [x] `applicationId` propio: `io.github.robertofabiot.lemonpie`. Android la trata como otra app, así que la anterior se desinstala a mano.
+- [x] Ícono y nombre de la app.
+- [x] Un solo sembrado de datos, dentro de la transacción que crea la base.
+- [x] Borrar todas las rutinas o todos los gimnasios no cierra la app.
+- [x] Al cambiar de gimnasio se deja de leer el inventario anterior. Siempre hay un solo gimnasio activo.
+- [x] Los pesos aceptan coma decimal y los inválidos no se pueden guardar.
+- [x] Esquema definitivo, descrito en [BaseDeDatos.md](BaseDeDatos.md).
+- [x] Esquema exportado, sin borrado automático de datos. Como la app es nueva para Android, la base empieza en la versión 1.
+- [x] Tests de la base, del cambio de gimnasio y de un recorrido por la app.
+
+**Lista cuando:** una instalación limpia muestra un solo perfil con su inventario, y se puede borrar todo sin que la app se cierre.
+
+## Etapa 1. Motor Squeeze
+
+Kotlin puro, sin Android ni base de datos, para poder probarlo entero con tests unitarios.
+
+- [ ] La tabla de progresión de este documento.
+- [ ] Serie fallida: `reps * 2 < objetivo`, para no perder decimales con objetivos impares.
+- [ ] Conversión kg ↔ lb con una unidad interna única.
+- [ ] Pesos posibles: lista directa, o barra + discos en pares iguales por lado.
+- [ ] Progresión por repeticiones para ejercicios sin peso.
+- [ ] Tests con los ejemplos de [LemonPieAlgorithm.md](LemonPieAlgorithm.md) y los casos límite: sin historial, inventario vacío, peso máximo y mínimo, cambio de gimnasio, kg y lb mezclados.
+- [ ] Actualizar ese documento con las decisiones cerradas.
+
+**Lista cuando:** todos los ejemplos pasan como tests.
+
+## Etapa 2. Diseño
+
+- [ ] Dibujar las pantallas antes de programarlas: Hoy, Entrenamiento, Descanso, Fin, Rutina, Ejercicio, Gimnasio, Historial y Ajustes.
+- [ ] Aprobación del diseño.
+- [ ] Pasarlo a Compose: colores, tipografía, formas, componentes compartidos.
+
+**Lista cuando:** el diseño está aprobado y el tema nuevo está en la app.
+
+## Etapa 3. Ejercicios y rutinas
+
+- [ ] Separar `LemonPieScreens.kt` en un archivo por pantalla.
+- [ ] Crear, editar y archivar ejercicios, con equipo obligatorio y bilateral o unilateral.
+- [ ] Constructor: agregar ejercicios, series y repeticiones, reordenar, quitar y asignar días.
+- [ ] Confirmación antes de borrar.
+- [ ] Una rutina vacía no se puede iniciar. Hoy muestra directamente la pantalla de victoria y guarda una sesión vacía.
+
+**Lista cuando:** se puede armar una semana propia desde cero sin los datos de ejemplo.
+
+## Etapa 4. Entrenamiento guiado
+
+- [ ] Pantalla Hoy: la rutina del día con cada ejercicio, su peso y sus repeticiones. En días sin rutina, lo dice y deja elegir otra.
+- [ ] Peso propuesto por el motor. Hoy siempre arranca en 60 kg.
+- [ ] El selector recorre solo pesos que existen en el gimnasio activo. Hoy suma y resta 2.5.
+- [ ] Bajar el peso tras una serie fallida.
+- [ ] La sesión se crea al registrar la primera serie y se puede retomar si la app se cierra.
+- [ ] Descanso calculado por hora de fin, con vibración. Necesita permiso de notificaciones y de alarmas exactas. Hoy depende de que la pantalla siga abierta.
+
+**Lista cuando:** dos sesiones seguidas de la misma rutina proponen los pesos que predicen los tests del motor.
+
+## Etapa 5. Historial y respaldo
+
+- [ ] Lista simple de entrenamientos con ejercicios, series, peso y RIR.
+- [ ] Editar y borrar una serie; la siguiente propuesta usa el dato corregido.
+- [ ] Exportar e importar un archivo con el selector del sistema, validándolo antes de reemplazar nada.
+
+**Lista cuando:** exportar, reinstalar e importar deja la app igual que antes.
+
+## Etapa 6. Cierre
+
+- [ ] Prueba completa en un teléfono real durante un entrenamiento.
+- [ ] Actualizar [FasesFuturas.md](FasesFuturas.md) y agregar capturas y descarga al README.
+- [ ] Archivo de licencia MIT.
+- [ ] Firma, versión 1.0 y APK en GitHub Releases.
+
+## Orden
+
+La Etapa 0 va primero. La 1 y la 2 no dependen entre sí. La 3 necesita el diseño aprobado, la 4 necesita la 1 y la 3, la 5 necesita la 4 y la 6 cierra.

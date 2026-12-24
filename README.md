@@ -1,112 +1,84 @@
-# LemonPie
+<p align="center">
+  <img src="Docs/logo-rounded.png" alt="Logo de LemonPie" width="170">
+</p>
 
-LemonPie es una aplicación móvil para Android de código abierto, diseñada con un enfoque hiper-minimalista para gestionar rutinas de gimnasio.
+<h1 align="center">LemonPie</h1>
 
-Su objetivo principal es uno solo: **optimizar la sobrecarga progresiva y asegurar el entrenamiento al fallo muscular real.**
+<p align="center">
+  <b>Qué toca hoy, con qué peso y cuántas repeticiones.</b><br>
+  Una app de Android para entrenar con sobrecarga progresiva, sin nada que sobre.
+</p>
 
-Sin gráficos innecesarios, sin rachas y sin insignias. LemonPie está construida para abrirse durante el entrenamiento, indicar el peso y las repeticiones objetivo, registrar el rendimiento real y cronometrar el descanso.
+<p align="center">
+  <img src="https://img.shields.io/badge/estado-en%20desarrollo-F2C230" alt="Estado: en desarrollo">
+  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0 o superior">
+  <img src="https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.1">
+  <img src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+  <img src="https://img.shields.io/badge/SQLite-Room-003B57?logo=sqlite&logoColor=white" alt="SQLite con Room">
+</p>
 
 ---
 
-## Stack Tecnológico
+## De qué trata
 
-Para asegurar un desarrollo moderno, estable y alineado con las mejores prácticas actuales de desarrollo nativo en Android, el proyecto utiliza:
+Para progresar en el gimnasio hay que recordar cuánto levantaste la última vez y decidir cuánto levantar hoy. LemonPie hace esa cuenta por ti: anotas cada serie y la próxima vez te dice el peso, elegido entre los que de verdad existen en tu gimnasio.
 
-- **Lenguaje:** Kotlin
-- **Interfaz de usuario:** Jetpack Compose
-- **Arquitectura:** MVVM (Model-View-ViewModel)
-- **Base de datos local:** Room
-- **Navegación:** Jetpack Navigation Compose
+Todo se guarda en tu teléfono. No hay cuentas, nube, gráficos, rachas ni insignias.
 
-### Tecnologías
+## Cómo decide el peso
 
-| Componente | Tecnología |
+Al terminar cada serie anotas las repeticiones y cuántas te quedaban en reserva (RIR). Con el promedio de la sesión, el algoritmo Squeeze calcula la siguiente:
+
+| La última vez | La próxima vez |
 |---|---|
-| Lenguaje | Kotlin |
-| UI | Jetpack Compose |
-| Arquitectura | MVVM |
-| Base de datos | Room |
-| Navegación | Jetpack Navigation Compose |
+| Cumpliste el objetivo y te sobraba margen | Sube un 5 % |
+| Cumpliste el objetivo al límite | Sube un 2,5 % |
+| Te faltaron 1 o 2 repeticiones | Mantiene el peso |
+| Te faltaron más de 2, al límite | Baja un 10 % |
 
----
+Después lo lleva a un peso real. Si hiciste 8 de 8 con mancuernas de 20 kg, no te pide 20,5 kg: te pide las de 22,5 kg. Funciona igual para cualquier ejercicio que agregues, con barra, mancuernas, polea o máquina, y con pesos en kilos y libras a la vez.
 
-## Funcionalidades principales
+Los ejercicios sin peso, como las dominadas, progresan en repeticiones.
 
-### Algoritmo Squeeze
+## Estado
 
-El corazón de LemonPie. El sistema analiza el rendimiento de cada serie y determina automáticamente qué peso utilizar en la siguiente sesión y, de ser necesario, regula la carga dentro de la misma sesión, basándose **únicamente** en:
+LemonPie está en camino a su versión 1.0. Ya se pueden registrar entrenamientos y cargar los pesos de varios gimnasios; el algoritmo y el diseño definitivo están en construcción.
 
-- Repeticiones objetivo
-- Repeticiones realizadas
-- Repeticiones en reserva (RIR)
-- Inventario físico disponible
+| Etapa | Contenido | Estado |
+|---|---|---|
+| 0 | Base de datos definitiva y corrección de errores | Lista |
+| 1 | Algoritmo Squeeze | Pendiente |
+| 2 | Diseño de la interfaz | Pendiente |
+| 3 | Ejercicios y rutinas | Pendiente |
+| 4 | Entrenamiento guiado | Pendiente |
+| 5 | Historial y respaldo | Pendiente |
+| 6 | Publicación de la versión 1.0 | Pendiente |
 
----
+El detalle de cada una está en el [plan de cierre](Docs/PlanDeCierre.md).
 
-## Squeeze Logic & Snap and Convert
+## Compilar
 
-La lógica de progresión se basa en la idea de **"exprimir" el rendimiento del músculo antes de aumentar la carga** y adaptarse a la realidad física de tu gimnasio.
+Requiere JDK 21 y el SDK de Android 36, con `ANDROID_HOME` apuntando a él. También se puede abrir directamente en Android Studio.
 
-1. **Progresión entre sesiones:** Al terminar un ejercicio, LemonPie calcula un peso teórico para la siguiente sesión:
-   - Si se cumple el objetivo con **RIR > 0** (con margen de esfuerzo), la carga teórica sube un 5%.
-   - Si se cumple el objetivo al límite (**RIR 0**), la carga teórica sube un 2.5%.
-   - Si faltaron 1 o 2 repeticiones a RIR 0, la carga se mantiene.
-   - Si el rendimiento fue muy inferior (faltaron más de 2 repeticiones a RIR 0), la carga teórica se reduce un 10%.
+```bash
+git clone https://github.com/robertofabiot/LemonPie.git
+cd LemonPie
+./gradlew assembleDebug
+```
 
-2. **Snap & Convert:** El peso teórico calculado rara vez existe en la vida real (ej. 84 kg en mancuernas). LemonPie cruza este peso con el **inventario físico real** de tu gimnasio, realiza conversiones (kg ↔ lb) si es necesario, y redondea inteligentemente hacia la mancuerna o combinación de discos más cercana disponible.
+El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Para correr las pruebas, que no necesitan emulador:
 
-3. **Autorregulación Intra-sesión:** La fatiga normal no reduce la carga. Sin embargo, si sufres un colapso extremo de rendimiento en medio de un ejercicio (ej. sacar menos de la mitad de las repeticiones objetivo), el algoritmo interviene reduciendo la carga al siguiente peso inferior disponible de tu inventario.
+```bash
+./gradlew testDebugUnitTest
+```
 
----
+## Documentación
 
-## Documentación Adicional
+| Documento | Contenido |
+|---|---|
+| [Plan de cierre](Docs/PlanDeCierre.md) | Qué falta para la versión 1.0 y las decisiones tomadas. |
+| [Algoritmo](Docs/LemonPieAlgorithm.md) | La idea original del algoritmo, con ejemplos. |
+| [Base de datos](Docs/BaseDeDatos.md) | Tablas, relaciones y migraciones. |
+| [Fases](Docs/FasesFuturas.md) | La visión original del proyecto. |
 
-Para entender a fondo las entrañas de LemonPie, puedes consultar la documentación detallada del proyecto:
-- [📖 Esquema de Base de Datos (Room)](Docs/BaseDeDatos.md)
-- [📖 Algoritmo de Progresión Completo](Docs/LemonPieAlgorithm.md)
-- [📖 Fases de Desarrollo Detalladas](Docs/FasesFuturas.md)
-
----
-
-## Roadmap
-
-El desarrollo está estructurado en 5 fases clave, orientadas a modelar un entorno de entrenamiento hiper-realista:
-
-### Fase 1: Perfiles de Entorno e Inventario Granular
-- Creación de perfiles de gimnasio (Ej. "Principal", "Casa").
-- Inventario Híbrido: Registro de pesas físicas reales (mancuernas, discos, etc.) con soporte para unidades mixtas (kg y lb simultáneamente).
-
-### Fase 2: Catálogo de Ejercicios y Vínculos Físicos
-- Gestor maestro de ejercicios.
-- Asignación estricta de equipo (vincular cada ejercicio obligatoriamente a una barra, mancuerna, etc., para conectar con el inventario físico).
-
-### Fase 3: Constructor de Rutinas (Planificación Estática)
-- Ensamblaje de rutinas por días.
-- Fijación de metas estáticas (series y repeticiones objetivo), **sin** ingresar pesos predefinidos manualmente.
-
-### Fase 4: Motor de Autorregulación y UI de Entrenamiento (El Núcleo)
-- UI estricta, limpia y guiada.
-- Implementación del Algoritmo Z (progresión matemática basada en RIR y reps).
-- Implementación de la lógica **Snap & Convert** (cruce del algoritmo Z con el inventario del perfil activo).
-- Autorregulación intra-sesión ante colapsos extremos.
-
-### Fase 5: Analítica y Preservación Local
-- Historial de sesiones y consultas de rendimiento.
-- Edición retrospectiva para corrección de errores.
-- Gestor de respaldo seguro (exportación/importación de base de datos para prevenir pérdida de información).
-
----
-
-## Filosofía del proyecto
-
-LemonPie no busca convertirse en otra aplicación de fitness llena de métricas, gráficos y elementos de gamificación.
-
-La aplicación debe responder únicamente a las preguntas importantes durante un entrenamiento:
-
-> **¿Qué tengo que hacer?**
->
-> **¿Qué hice realmente?**
->
-> **¿Qué debería hacer la próxima vez?**
-
-Todo lo demás es secundario.
+<sub>Hecho con Kotlin, Jetpack Compose, Room y Hilt.</sub>

@@ -1,141 +1,118 @@
-# Esquema de Base de Datos
+# Base de datos
 
-El modelo de datos de LemonPie se divide en dos grandes grupos:
+LemonPie guarda todo en una base SQLite local, manejada con Room. Las tablas se dividen en dos grupos: las de **configuración** (gimnasios, equipo, ejercicios y rutinas) y las de **registro** (sesiones y series).
 
-1. **Entidades de catálogo y configuración:** definen las rutinas, ejercicios y equipamiento disponible.
-2. **Entidades de registro:** almacenan el historial de los entrenamientos y el rendimiento de cada serie.
+```mermaid
+erDiagram
+    GymProfile ||--o{ Inventory : tiene
+    EquipmentType ||--o{ Inventory : clasifica
+    EquipmentType ||--o{ Exercise : usa
+    Routine ||--o{ RoutineExercise : contiene
+    Exercise ||--o{ RoutineExercise : aparece
+    Routine ||--o{ WorkoutSession : genera
+    GymProfile |o--o{ WorkoutSession : ubica
+    WorkoutSession ||--o{ SetRecord : registra
+    Exercise ||--o{ SetRecord : mide
+```
 
----
+## Configuración
 
-## 1. Entidades de catálogo y configuración
-
-### `Routine`
-
-**Rutina de entrenamiento**
-
-Representa una rutina o día de entrenamiento configurado por el usuario.
-
-| Campo | Tipo | Descripción |
-|---|---|---|
-| `id` | Int (PK) | Identificador único |
-| `name` | String | Nombre de la rutina. Ej.: `"Día de Empuje"` |
-
----
-
-### `EquipmentType`
-
-**Tipo de equipamiento**
-
-Define el tipo de equipo utilizado para realizar un ejercicio.
+### `gym_profiles`
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `id` | Int (PK) | Identificador único |
-| `name` | String | Nombre del equipo. Ej.: `"Mancuerna"`, `"Barra"`, `"Máquina"` |
-| `isBilateral` | Boolean | Indica si el peso se registra por lado (`true`) o como peso total (`false`) |
+| `id` | Int (PK) | |
+| `name` | String | Por ejemplo, "Principal". |
+| `isActive` | Boolean | Solo un gimnasio está activo a la vez. |
+| `unitSystem` | `KG`, `LB`, `HYBRID` | Unidades que admite. |
 
----
-
-### `Exercise`
-
-**Catálogo de ejercicios**
-
-Contiene los ejercicios disponibles en la aplicación.
+### `equipment_types`
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `id` | Int (PK) | Identificador único |
-| `name` | String | Nombre del ejercicio. Ej.: `"Press de Banca"` |
-| `equipmentTypeId` | Int (FK) | Referencia al tipo de equipamiento utilizado |
+| `id` | Int (PK) | |
+| `name` | String | Por ejemplo, "Mancuernas". |
+| `loadType` | Ver abajo | Cómo se arma el peso. |
 
----
+| `loadType` | Significado |
+|---|---|
+| `DIRECT` | El peso se elige de la lista: mancuernas, poleas, máquinas. |
+| `PLATE_LOADED` | Barra más discos iguales a cada lado. |
+| `PLATES` | Los discos que se cargan en la barra. |
+| `BODYWEIGHT` | Sin peso ni inventario. |
 
-### `RoutineExercise`
+### `inventory`
 
-**Ejercicios asignados a una rutina**
-
-Representa la relación entre una rutina y los ejercicios que la componen.
-
-| Campo | Tipo | Descripción |
-|---|---|---|
-| `id` | Int (PK) | Identificador único |
-| `routineId` | Int (FK) | Referencia a la rutina |
-| `exerciseId` | Int (FK) | Referencia al ejercicio |
-| `targetSets` | Int | Número de series objetivo. Ej.: `3` |
-| `targetReps` | Int | Número de repeticiones objetivo. Ej.: `10` |
-| `orderIndex` | Int | Orden de ejecución del ejercicio dentro de la rutina |
-
----
-
-### `Inventory`
-
-**Pesos físicos disponibles**
-
-Representa los pesos disponibles físicamente para el usuario.
+Los pesos que existen en cada gimnasio. No guarda cantidades: se asume que hay discos suficientes. La combinación de gimnasio, equipo, peso y unidad no se repite.
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `id` | Int (PK) | Identificador único |
-| `equipmentTypeId` | Int (FK) | Referencia al tipo de equipamiento |
-| `weightValue` | Float | Valor del peso en kg o lb. Ej.: `20.0`, `1.25` |
-| `quantity` | Int | Cantidad de unidades disponibles |
+| `id` | Int (PK) | |
+| `gymProfileId` | Int (FK) | Se borra junto con el gimnasio. |
+| `equipmentTypeId` | Int (FK) | |
+| `weightValue` | Double | Por ejemplo, `22.5`. |
+| `unit` | `KG`, `LB` | |
 
----
-
-## 2. Entidades de registro
-
-Estas entidades constituyen el núcleo del sistema de seguimiento y proporcionan los datos necesarios para que el algoritmo de progresión pueda determinar la carga recomendada para futuras sesiones.
-
-### `WorkoutSession`
-
-**Registro de una sesión de entrenamiento**
-
-Representa una ejecución concreta de una rutina en una fecha determinada.
+### `exercises`
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `id` | Int (PK) | Identificador único |
-| `routineId` | Int (FK) | Rutina ejecutada |
-| `date` | Long | Fecha y hora de la sesión almacenada como timestamp |
+| `id` | Int (PK) | |
+| `name` | String | Lo elige el usuario. |
+| `equipmentTypeId` | Int (FK) | |
+| `isUnilateral` | Boolean | Si se hace un lado a la vez. Se anota el lado que hizo menos repeticiones. |
+| `isArchived` | Boolean | Oculto, pero con su historial. |
 
----
-
-### `SetRecord`
-
-**Registro individual de una serie**
-
-Almacena el rendimiento real obtenido en cada serie durante una sesión.
+### `routines`
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `id` | Int (PK) | Identificador único |
-| `sessionId` | Int (FK) | Referencia a la sesión de entrenamiento |
-| `routineExerciseId` | Int (FK) | Referencia al ejercicio programado |
-| `setNumber` | Int | Número de serie. Ej.: `1`, `2`, `3` |
-| `weightUsed` | Float | Peso utilizado durante la serie |
-| `repsCompleted` | Int | Número real de repeticiones completadas |
-| `hitFailure` | Boolean | Indica si se alcanzó el fallo muscular |
+| `id` | Int (PK) | |
+| `name` | String | |
+| `weekDays` | Int | Días asignados, un bit por día: lunes = 1, martes = 2, miércoles = 4, hasta domingo = 64. |
+| `isArchived` | Boolean | Oculta, pero con su historial. |
 
----
+### `routine_exercises`
 
-## Relaciones principales
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | Int (PK) | |
+| `routineId` | Int (FK) | Se borra junto con la rutina. |
+| `exerciseId` | Int (FK) | |
+| `targetSets` | Int | Series objetivo. |
+| `targetReps` | Int | Repeticiones objetivo. |
+| `orderIndex` | Int | Posición en la rutina. |
 
-La estructura general de relaciones puede resumirse de la siguiente manera:
+## Registro
 
-```text
-Routine
-   │
-   └──< RoutineExercise >── Exercise
-              │                │
-              │                └──> EquipmentType
-              │
-              └──< SetRecord
-                       │
-                       └──> WorkoutSession
-                              │
-                              └──> Routine
+### `workout_sessions`
 
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | Int (PK) | |
+| `routineId` | Int (FK) | |
+| `gymProfileId` | Int? (FK) | Queda vacío si se borra el gimnasio. |
+| `startedAt` | Long | Fecha en milisegundos. |
+| `finishedAt` | Long? | Vacío mientras la sesión sigue abierta. |
 
-EquipmentType
-   │
-   └──< Inventory
+### `set_records`
+
+Cada serie apunta al ejercicio y copia el objetivo de ese momento, así que editar una rutina no altera el historial.
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | Int (PK) | |
+| `sessionId` | Int (FK) | Se borra junto con la sesión. |
+| `exerciseId` | Int (FK) | |
+| `setNumber` | Int | |
+| `targetReps` | Int | Objetivo al momento de hacerla. |
+| `weightUsed` | Double | Total con barra, el de una con mancuernas y 0 sin peso. |
+| `unit` | `KG`, `LB` | |
+| `repsCompleted` | Int | |
+| `rir` | Int | 0, 1, 2 o 3, donde 3 significa 3 o más. |
+
+## Reglas
+
+- **El historial no se pierde.** Una rutina con series registradas no se borra: se archiva. La base impide borrar un ejercicio con historial.
+- **Datos iniciales.** `DatabaseSeed` los inserta en la misma transacción que crea las tablas.
+- **Cambios de esquema.** Todo cambio sube la versión y lleva su migración. Los esquemas exportados están en `app/schemas`. Si falta una migración, la app falla al abrir en lugar de borrar los datos.
