@@ -23,7 +23,7 @@
 
 Para progresar en el gimnasio hay que recordar cuánto levantaste la última vez y decidir cuánto levantar hoy. LemonPie hace esa cuenta por ti: anotas cada serie y la próxima vez te dice el peso, elegido entre los que de verdad existen en tu gimnasio.
 
-Todo se guarda en tu teléfono. No hay cuentas, nube, gráficos, rachas ni insignias.
+Todo se guarda en tu teléfono, y puedes exportarlo a un archivo. Si tienes activada la copia de seguridad de Android, también queda en tu cuenta de Google. No hay cuentas propias, gráficos, rachas ni insignias.
 
 ## Cómo decide el peso
 

@@ -119,6 +119,8 @@ Exportar escribe un JSON con las ocho tablas, el tiempo de descanso, la fecha y 
 2. **Probar.** Se carga en una base vacía en memoria, que rechaza relaciones rotas, como una serie de un ejercicio que no está.
 3. **Reemplazar.** Se borra e inserta todo en una sola transacción, con los mismos ids. Si algo falla, los datos quedan como estaban.
 
+Aparte, la copia automática de Android incluye la base y las preferencias. Solo deja afuera `device`, con lo que vale únicamente en ese teléfono. Las reglas están en `data_extraction_rules.xml` y, para Android 11 y anteriores, en `backup_rules.xml`.
+
 ## Reglas
 
 - **El historial no se pierde.** Una rutina o un ejercicio con series registradas no se borra: se archiva. Un ejercicio borrado o archivado también sale de las rutinas.

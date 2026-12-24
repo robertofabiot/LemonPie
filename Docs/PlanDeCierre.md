@@ -8,7 +8,7 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 
 **Terminada** significa: APK firmado en GitHub Releases, con licencia MIT.
 
-**Fuera de alcance:** nube, cuentas, Google Play, comparaciones, gráficos, rachas, insignias, periodización y deloads programados.
+**Fuera de alcance:** servidores propios, cuentas, Google Play, comparaciones, gráficos, rachas, insignias, periodización y deloads programados.
 
 ## Estado por fase
 
@@ -70,6 +70,7 @@ El resultado es el **promedio de repeticiones** de las series hechas con el peso
 
 - Un solo archivo `.json` con todos los datos, que se guarda donde se elija con el selector del sistema.
 - **Importar reemplaza todo**, no mezcla. Antes de preguntar, la app comprueba que el archivo sea un respaldo sano, y después dice de cuándo es y cuántos entrenamientos trae.
+- **Además, la copia automática de Android queda activada.** Si el teléfono la tiene encendida, guarda los datos en la cuenta de Google más o menos una vez por día, con Wi-Fi, y los recupera al reinstalar. No mantiene dos teléfonos al día entre sí y solo conserva la última copia, así que no reemplaza al archivo.
 
 ### Ejercicios sin peso
 
@@ -167,7 +168,7 @@ Una rutina no repite ejercicios, y varias pueden tener el mismo día. Borrar un 
 - [x] Editar y borrar una serie; la siguiente propuesta usa el dato corregido.
 - [x] Exportar e importar un archivo con el selector del sistema, validándolo antes de reemplazar nada.
 
-**Falta comprobar en un teléfono real** el selector de archivos: las pruebas contestan por él, así que no cubren cómo guarda cada app, como Drive o Archivos.
+**Falta comprobar en un teléfono real** el selector de archivos: las pruebas contestan por él, así que no cubren cómo guarda cada app, como Drive o Archivos. Tampoco se probó recuperar la copia automática de Android.
 
 **Lista cuando:** exportar, reinstalar e importar deja la app igual que antes.
 
