@@ -1,5 +1,7 @@
 package com.example.lemonpieapp.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,19 +34,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.lemonpieapp.data.Backup
 import com.example.lemonpieapp.data.entities.Inventory
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
+import com.example.lemonpieapp.ui.backupName
 import com.example.lemonpieapp.ui.components.Choice
-import com.example.lemonpieapp.ui.components.ConfirmDelete
+import com.example.lemonpieapp.ui.components.Confirm
 import com.example.lemonpieapp.ui.components.IconAction
 import com.example.lemonpieapp.ui.components.LemonButton
 import com.example.lemonpieapp.ui.components.LemonIcons
@@ -62,10 +70,12 @@ import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.rememberLast
 import com.example.lemonpieapp.ui.components.sharedName
 import com.example.lemonpieapp.ui.formatClock
+import com.example.lemonpieapp.ui.formatDate
 import com.example.lemonpieapp.ui.formatWeight
 import com.example.lemonpieapp.ui.parseWeight
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
+import com.example.lemonpieapp.ui.viewmodels.BackupViewModel
 import com.example.lemonpieapp.ui.viewmodels.Equipment
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
 import com.example.lemonpieapp.ui.viewmodels.SettingsViewModel
@@ -76,9 +86,21 @@ private fun gymKey(id: Int) = "gimnasio-$id"
 private fun equipmentKey(id: Int) = "equipo-$id"
 
 @Composable
-fun SettingsScreen(onOpenGym: (Int) -> Unit, onCreateGym: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onOpenGym: (Int) -> Unit,
+    onCreateGym: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    backup: BackupViewModel = hiltViewModel()
+) {
     val gyms by viewModel.gyms.collectAsState()
     val rest by viewModel.restSeconds.collectAsState()
+    val notice by backup.notice.collectAsState()
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { file ->
+        if (file != null) backup.export(file)
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file -> if (file != null) backup.open(file) }
+    DisposableEffect(backup) { onDispose(backup::clearNotice) }
+
     Page(hasTabs = true) {
         TabTitle("Ajustes")
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -93,8 +115,44 @@ fun SettingsScreen(onOpenGym: (Int) -> Unit, onCreateGym: () -> Unit, viewModel:
             items(gyms.orEmpty(), key = { it.id }) { gym ->
                 ListRow(gym.name, Modifier.animateItem(), if (gym.isActive) "En uso" else "", gymKey(gym.id)) { onOpenGym(gym.id) }
             }
+            item("exportar") { ListRow("Exportar datos", Modifier.animateItem().padding(top = 32.dp)) { export.launch(backupName()) } }
+            // Se muestran todos los archivos, porque no todas las apps saben que un .json es un .json.
+            item("importar") { ListRow("Importar datos", Modifier.animateItem()) { import.launch(arrayOf("*/*")) } }
+            item("aviso") { BackupNotice(notice) }
         }
     }
+    val found by backup.found.collectAsState()
+    found?.let {
+        Confirm(
+            question = "¿Reemplazar tus datos?",
+            detail = "${describe(it)} Lo que hay ahora en la app se borra.",
+            onConfirm = { backup.restore(it) },
+            onDismiss = backup::discard,
+            action = "Importar"
+        )
+    }
+}
+
+/** De cuándo es un respaldo y cuánto trae: "El respaldo es del lunes 4 de enero y tiene 12 entrenamientos." */
+private fun describe(backup: Backup): String {
+    val date = formatDate(backup.createdAt).replaceFirstChar { it.lowercase() }
+    val workouts = when (val count = backup.sets.distinctBy { it.sessionId }.size) {
+        0 -> "no tiene entrenamientos"
+        1 -> "tiene 1 entrenamiento"
+        else -> "tiene $count entrenamientos"
+    }
+    return "El respaldo es del $date y $workouts."
+}
+
+/** Cómo salió la última copia. Un lector de pantalla lo lee al aparecer. */
+@Composable
+private fun BackupNotice(notice: String?) {
+    AnimatedContent(
+        notice,
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        transitionSpec = { fadeIn(Motion.page()) togetherWith fadeOut(Motion.quick()) },
+        label = "aviso"
+    ) { if (it != null) SoftText(it, Modifier.padding(top = 8.dp)) }
 }
 
 @Composable
@@ -149,7 +207,7 @@ fun GymScreen(
         }
     }
     if (isDeleting && state != null) {
-        ConfirmDelete(
+        Confirm(
             question = "¿Borrar ${state.gym.name}?",
             detail = "También se borran los pesos que cargaste en él. Tus entrenamientos se conservan.",
             onConfirm = { viewModel.delete(onBack) },

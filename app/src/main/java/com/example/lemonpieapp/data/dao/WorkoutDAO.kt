@@ -1,17 +1,25 @@
 package com.example.lemonpieapp.data.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.example.lemonpieapp.data.entities.LastSet
+import com.example.lemonpieapp.data.entities.PastWorkout
 import com.example.lemonpieapp.data.entities.SetRecord
+import com.example.lemonpieapp.data.entities.SetWithExercise
 import com.example.lemonpieapp.data.entities.WorkoutSession
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 @JvmSuppressWildcards
 interface WorkoutDao {
+    /** Hace varios cambios como si fueran uno: o quedan todos o ninguno, y nada se mete en el medio. */
+    @Transaction
+    suspend fun inTransaction(changes: suspend () -> Unit) = changes()
+
     @Insert
     suspend fun insertSession(session: WorkoutSession): Long
 
@@ -22,8 +30,26 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_sessions WHERE startedAt >= :since ORDER BY id DESC")
     fun getSessionsSince(since: Long): Flow<List<WorkoutSession>>
 
+    /** Los entrenamientos con alguna serie, del más nuevo al más viejo. También los de rutinas archivadas. */
+    @Query(
+        """
+        SELECT ws.id, r.name AS routineName, ws.startedAt FROM workout_sessions ws JOIN routines r ON r.id = ws.routineId
+        WHERE ws.id IN (SELECT sessionId FROM set_records) ORDER BY ws.id DESC
+        """
+    )
+    fun getPastWorkouts(): Flow<List<PastWorkout>>
+
     @Query("SELECT * FROM set_records WHERE sessionId = :sessionId ORDER BY id")
     suspend fun getSets(sessionId: Int): List<SetRecord>
+
+    /** Las series de un entrenamiento con su ejercicio, en el orden en que se anotaron. */
+    @Transaction
+    @Query("SELECT * FROM set_records WHERE sessionId = :sessionId ORDER BY id")
+    fun getSetsWithExercise(sessionId: Int): Flow<List<SetWithExercise>>
+
+    @Transaction
+    @Query("SELECT * FROM set_records WHERE id = :setId")
+    suspend fun getSetWithExercise(setId: Int): SetWithExercise?
 
     @Query("UPDATE workout_sessions SET finishedAt = :finishedAt WHERE id = :sessionId")
     suspend fun finishSession(sessionId: Int, finishedAt: Long): Int
@@ -33,6 +59,12 @@ interface WorkoutDao {
 
     @Update
     suspend fun updateSetRecord(setRecord: SetRecord): Int
+
+    @Delete
+    suspend fun deleteSetRecord(setRecord: SetRecord): Int
+
+    @Query("DELETE FROM workout_sessions WHERE id = :sessionId AND id NOT IN (SELECT sessionId FROM set_records)")
+    suspend fun deleteSessionIfEmpty(sessionId: Int): Int
 
     @Query("SELECT * FROM set_records WHERE sessionId = :sessionId AND exerciseId = :exerciseId ORDER BY setNumber")
     suspend fun getSetsForExerciseInSession(sessionId: Int, exerciseId: Int): List<SetRecord>

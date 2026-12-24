@@ -14,22 +14,13 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,19 +31,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.domain.Weight
@@ -61,18 +44,16 @@ import com.example.lemonpieapp.ui.components.LemonButton
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.LocalPageScope
 import com.example.lemonpieapp.ui.components.Page
+import com.example.lemonpieapp.ui.components.ReserveChoice
 import com.example.lemonpieapp.ui.components.RollingNumber
+import com.example.lemonpieapp.ui.components.SetNumbers
 import com.example.lemonpieapp.ui.components.SoftText
-import com.example.lemonpieapp.ui.components.StepAction
 import com.example.lemonpieapp.ui.components.Title
 import com.example.lemonpieapp.ui.components.WeightWheel
-import com.example.lemonpieapp.ui.components.numberStyle
-import com.example.lemonpieapp.ui.components.pressable
+import com.example.lemonpieapp.ui.components.numberHeight
 import com.example.lemonpieapp.ui.components.rememberLast
 import com.example.lemonpieapp.ui.components.sharedName
 import com.example.lemonpieapp.ui.formatWeight
-import com.example.lemonpieapp.ui.theme.Ink
-import com.example.lemonpieapp.ui.theme.Lemon
 import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
 import com.example.lemonpieapp.ui.viewmodels.WorkoutState
@@ -156,7 +137,13 @@ private fun TrainingLayer(
             label = "serie"
         ) { shown ->
             CompositionLocalProvider(LocalPageScope provides this) {
-                if (shown.mustChooseWeight) FirstWeight(shown, onChoose) else SetNumbers(shown, onWeight, onReps, onSave)
+                if (shown.mustChooseWeight) FirstWeight(shown, onChoose)
+                else SetNumbers(
+                    shown.weight, shown.reps, shown.isUnilateral, onWeight, onReps,
+                    weightModifier = Modifier.sharedName(weightKey(shown)),
+                    title = { ExerciseTitle(shown) },
+                    note = { FailedSetNote(shown) }
+                ) { ReserveChoice(onChoose = onSave) }
             }
         }
     }
@@ -164,9 +151,6 @@ private fun TrainingLayer(
 
 private fun titleKey(set: WorkoutState.Training) = "serie-${set.exerciseId}"
 private fun weightKey(set: WorkoutState.Training) = "peso-${set.exerciseId}"
-
-/** En teléfonos bajos se achican los números antes de tener que deslizar. */
-private fun numberHeight(available: Dp): Dp = ((available - 400.dp) / 2.4f).coerceIn(68.dp, 120.dp)
 
 /** La primera vez que se hace un ejercicio, el peso lo elige quien entrena. */
 @Composable
@@ -179,38 +163,6 @@ private fun FirstWeight(set: WorkoutState.Training, onChoose: (Weight) -> Unit) 
             SoftText("Primera vez: elige con qué peso empezar.", Modifier.padding(top = 8.dp))
             WeightWheel(set.weights, { chosen = it }, numberHeight, Modifier.weight(1f).fillMaxWidth(), weightKey(set))
             LemonButton("Empezar con ${formatWeight(chosen)}", { onChoose(chosen) })
-        }
-    }
-}
-
-@Composable
-private fun SetNumbers(
-    set: WorkoutState.Training,
-    onWeight: (Boolean) -> Unit,
-    onReps: (Boolean) -> Unit,
-    onSave: (Int, Offset) -> Unit
-) {
-    BoxWithConstraints {
-        val numberHeight = numberHeight(maxHeight)
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                ExerciseTitle(set)
-                // El aviso usa el espacio que ya había, para no empujar lo demás.
-                Box(Modifier.heightIn(min = numberHeight * 0.3f)) { FailedSetNote(set) }
-                if (set.weight != null) {
-                    BigNumber(
-                        formatWeight(set.weight.value), set.weight.kg, set.weight.unit.label, "peso", numberHeight, onWeight,
-                        Modifier.sharedName(weightKey(set))
-                    )
-                    Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
-                }
-                val unit = if (set.isUnilateral) "repeticiones por lado" else "repeticiones"
-                BigNumber("${set.reps}", set.reps.toDouble(), unit, "repeticiones", numberHeight, onReps)
-            }
-            ReserveChoice(Modifier.padding(top = 20.dp), onSave)
         }
     }
 }
@@ -254,58 +206,6 @@ private fun FailedSetNote(set: WorkoutState.Training) {
                 "Bajó de ${formatWeight(shown.weight.value)}: hiciste ${shown.reps} de ${set.targetReps}.",
                 Modifier.padding(top = 4.dp)
             )
-        }
-    }
-}
-
-/** Un número enorme con su unidad y los botones para cambiarlo debajo. */
-@Composable
-private fun BigNumber(
-    text: String,
-    value: Double,
-    unit: String,
-    name: String,
-    height: Dp,
-    onStep: (Boolean) -> Unit,
-    numberModifier: Modifier = Modifier
-) {
-    Column {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            RollingNumber(text, value, numberStyle(text, height, maxWidth), Modifier.offset(x = (-4).dp).then(numberModifier))
-        }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(unit, Modifier.weight(1f), color = SoftInk, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal))
-            Row(Modifier.offset(x = 9.dp), Arrangement.spacedBy(20.dp)) {
-                StepAction(LemonIcons.Minus, "Menos $name", { onStep(false) })
-                StepAction(LemonIcons.Plus, "Más $name", { onStep(true) })
-            }
-        }
-    }
-}
-
-/** Tocar una opción anota la serie: es el único paso para guardarla. */
-@Composable
-private fun ReserveChoice(modifier: Modifier, onSave: (Int, Offset) -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    Column(modifier) {
-        SoftText("¿Cuántas más podías hacer?")
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(18.dp)) {
-            listOf("0", "1", "2", "3+").forEachIndexed { rir, text ->
-                var center by remember { mutableStateOf(Offset.Unspecified) }
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .aspectRatio(1f)
-                        .onGloballyPositioned { center = it.boundsInRoot().center }
-                        .pressable(pressedScale = 0.88f) {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onSave(rir, center)
-                        }
-                        .semantics { contentDescription = "Podía hacer $text más. Anotar serie" }
-                        .background(Lemon, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) { Text(text, Modifier.clearAndSetSemantics {}, color = Ink, style = MaterialTheme.typography.titleLarge) }
-            }
         }
     }
 }

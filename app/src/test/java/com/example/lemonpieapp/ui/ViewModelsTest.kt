@@ -24,8 +24,10 @@ import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
+import com.example.lemonpieapp.ui.viewmodels.HistoryViewModel
 import com.example.lemonpieapp.ui.viewmodels.HomeViewModel
 import com.example.lemonpieapp.ui.viewmodels.RoutineViewModel
+import com.example.lemonpieapp.ui.viewmodels.SetViewModel
 import com.example.lemonpieapp.ui.viewmodels.WorkoutState
 import com.example.lemonpieapp.ui.viewmodels.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
@@ -571,5 +573,59 @@ class ViewModelsTest {
         val state = viewModel.state.await { it.exercise.isUnilateral && it.exercise.equipmentTypeId == 3 }
         assertEquals("Banca plana", state.exercise.name)
         assertTrue(state.equipment.none { it.loadType == LoadType.PLATES })
+    }
+
+    // --- Historial ---
+
+    /** Un entrenamiento terminado de Empuje, con una serie de 10 repeticiones por cada peso. */
+    private suspend fun train(exerciseId: Int = 1, weights: List<Double> = listOf(60.0), startedAt: Long = System.currentTimeMillis()): List<SetRecord> {
+        val session = WorkoutSession(routineId = 1, gymProfileId = 1, startedAt = startedAt, finishedAt = startedAt)
+        val sessionId = db.workoutDao().insertSession(session).toInt()
+        return weights.mapIndexed { index, weight ->
+            repository.insertSetRecord(
+                SetRecord(
+                    sessionId = sessionId, exerciseId = exerciseId, setNumber = index + 1, targetReps = 10,
+                    weightUsed = weight, unit = WeightUnit.KG, repsCompleted = 10, rir = 0
+                )
+            )
+        }
+    }
+
+    private fun setViewModel(set: SetRecord) = SetViewModel(repository, SavedStateHandle(mapOf("setId" to set.id)))
+
+    private suspend fun proposedWeight() = repository.getPlan(1).first().first().weight?.value
+
+    @Test
+    fun `el historial separa los entrenamientos por mes`() = runBlocking {
+        val now = System.currentTimeMillis()
+        val lastYear = Calendar.getInstance().run { timeInMillis = now; add(Calendar.YEAR, -1); timeInMillis }
+        listOf(lastYear, now, now).forEach { train(startedAt = it) }
+
+        val months = HistoryViewModel(repository).months.await { it.isNotEmpty() }
+        assertEquals(listOf(formatMonth(now), formatMonth(lastYear)), months.keys.toList())
+        assertEquals(listOf(2, 1), months.values.map { it.size })
+    }
+
+    @Test
+    fun `la siguiente propuesta usa la serie corregida`() = runBlocking {
+        train()
+        val set = train().single()
+        assertEquals(62.5, proposedWeight())
+
+        val viewModel = setViewModel(set)
+        viewModel.correction.await { true }
+        repeat(6) { viewModel.changeReps(up = false) }
+        withTimeout(5_000) { repository.getPlan(1).first { it.first().weight?.value == 52.5 } }
+        assertEquals(4, db.workoutDao().getSets(set.sessionId).single().repsCompleted)
+    }
+
+    @Test
+    fun `al corregir se puede volver al peso anotado aunque no este en el gimnasio`() = runBlocking {
+        val viewModel = setViewModel(train(weights = listOf(61.0)).single())
+        viewModel.correction.await { true }
+        viewModel.changeWeight(up = true)
+        assertEquals(62.5, viewModel.correction.value?.weight?.value)
+        viewModel.changeWeight(up = false)
+        assertEquals(61.0, viewModel.correction.value?.weight?.value)
     }
 }

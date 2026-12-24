@@ -23,7 +23,7 @@
 
 Para progresar en el gimnasio hay que recordar cuánto levantaste la última vez y decidir cuánto levantar hoy. LemonPie hace esa cuenta por ti: anotas cada serie y la próxima vez te dice el peso, elegido entre los que de verdad existen en tu gimnasio.
 
-Todo se guarda en tu teléfono. No hay cuentas, nube, gráficos, rachas ni insignias.
+Todo se guarda en tu teléfono, y puedes exportarlo a un archivo. Si tienes activada la copia de seguridad de Android, también queda en tu cuenta de Google. No hay cuentas propias, gráficos, rachas ni insignias.
 
 ## Cómo decide el peso
 
@@ -42,7 +42,7 @@ La primera vez que haces un ejercicio, el peso lo eliges tú. Los que se hacen s
 
 ## Estado
 
-LemonPie está en camino a su versión 1.0. Ya se puede entrenar con ella: abre con la rutina del día, propone el peso de cada ejercicio y avisa cuando termina el descanso. Falta poder ver el historial y respaldar los datos.
+LemonPie está en camino a su versión 1.0. Ya se puede entrenar con ella: abre con la rutina del día, propone el peso de cada ejercicio y avisa cuando termina el descanso. También guarda el historial, deja corregirlo y respalda todo en un archivo. Falta probarla a fondo en un teléfono y publicarla.
 
 | Etapa | Contenido | Estado |
 |---|---|---|
@@ -51,7 +51,7 @@ LemonPie está en camino a su versión 1.0. Ya se puede entrenar con ella: abre 
 | 2 | Diseño de la interfaz | Lista |
 | 3 | Ejercicios y rutinas | Lista |
 | 4 | Entrenamiento guiado | Lista |
-| 5 | Historial y respaldo | Pendiente |
+| 5 | Historial y respaldo | Lista |
 | 6 | Publicación de la versión 1.0 | Pendiente |
 
 El detalle de cada una está en el [plan de cierre](Docs/PlanDeCierre.md).

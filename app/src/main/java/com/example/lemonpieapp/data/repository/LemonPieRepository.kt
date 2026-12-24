@@ -8,10 +8,12 @@ import com.example.lemonpieapp.data.entities.Exercise
 import com.example.lemonpieapp.data.entities.GymProfile
 import com.example.lemonpieapp.data.entities.Inventory
 import com.example.lemonpieapp.data.entities.LoadType
+import com.example.lemonpieapp.data.entities.PastWorkout
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExercise
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
+import com.example.lemonpieapp.data.entities.SetWithExercise
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WorkoutSession
 import com.example.lemonpieapp.domain.PlannedExercise
@@ -26,6 +28,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -131,6 +134,10 @@ class LemonPieRepository @Inject constructor(
             }
         }
 
+    /** Los pesos de un equipo que se pueden armar en el gimnasio en uso. Vacío si es sin peso. */
+    suspend fun getWeights(equipmentTypeId: Int): List<Weight> =
+        activeWeights.flowOn(Dispatchers.Default).first()[equipmentTypeId].orEmpty()
+
     fun getSessionsSince(since: Long): Flow<List<WorkoutSession>> = workoutDao.getSessionsSince(since)
 
     suspend fun getSets(session: WorkoutSession): List<SetRecord> = workoutDao.getSets(session.id)
@@ -161,9 +168,41 @@ class LemonPieRepository @Inject constructor(
      * vez. Se calcula con todas las series de la sesión, así que corregir una también lo corrige.
      */
     suspend fun progressTargetReps(routineId: Int, sets: List<SetRecord>) {
-        val first = sets.firstOrNull() ?: return
-        val reps = Squeeze.nextTargetReps(sets.map { it.repsCompleted }, first.targetReps) ?: return
-        routineDao.setTargetReps(routineId, first.exerciseId, reps.coerceAtMost(MAX_REPS))
+        val reps = nextTargetReps(sets) ?: return
+        routineDao.setTargetReps(routineId, sets.first().exerciseId, reps)
+    }
+
+    private fun nextTargetReps(sets: List<SetRecord>): Int? {
+        val target = sets.firstOrNull()?.targetReps ?: return null
+        return Squeeze.nextTargetReps(sets.map { it.repsCompleted }, target)?.coerceAtMost(MAX_REPS)
+    }
+
+    // --- Historial ---
+    val pastWorkouts: Flow<List<PastWorkout>> = workoutDao.getPastWorkouts()
+
+    fun getSetsWithExercise(sessionId: Int): Flow<List<SetWithExercise>> = workoutDao.getSetsWithExercise(sessionId)
+
+    suspend fun getSetWithExercise(setId: Int): SetWithExercise? = workoutDao.getSetWithExercise(setId)
+
+    suspend fun correctSet(set: SetRecord) = changeHistory(set) { workoutDao.updateSetRecord(set) }
+
+    /** Borra la serie y, si era la única, también el entrenamiento. */
+    suspend fun deleteSet(set: SetRecord) = changeHistory(set) {
+        workoutDao.deleteSetRecord(set)
+        workoutDao.deleteSessionIfEmpty(set.sessionId)
+    }
+
+    /**
+     * El próximo peso sale siempre del historial, pero el objetivo de un ejercicio sin peso quedó
+     * guardado en la rutina: al cambiar una serie hay que calcularlo de nuevo.
+     */
+    private suspend fun changeHistory(set: SetRecord, change: suspend () -> Unit) = workoutDao.inTransaction {
+        val before = nextTargetReps(workoutDao.getSetsForExerciseInSession(set.sessionId, set.exerciseId))
+        change()
+        if (before != null && set.weightUsed == 0.0) {
+            val after = nextTargetReps(workoutDao.getSetsForExerciseInSession(set.sessionId, set.exerciseId)) ?: set.targetReps
+            routineDao.correctTargetReps(set.sessionId, set.exerciseId, before, after)
+        }
     }
 
     // --- Gimnasios e inventario ---

@@ -248,4 +248,72 @@ class DatabaseTest {
         repository.addInventory(Inventory(gymProfileId = home.id, equipmentTypeId = 2, weightValue = 25.0, unit = WeightUnit.LB))
         assertEquals(Weight(145.0, WeightUnit.LB), plannedBench(1))
     }
+
+    // --- Historial ---
+
+    @Test
+    fun `el historial muestra lo entrenado, tambien de rutinas borradas, y no lo que quedo vacio`() = runBlocking {
+        val first = repository.createWorkoutSession(routineId = 1)
+        registerSet(first)
+        val second = repository.createWorkoutSession(routineId = 2)
+        registerSet(second)
+        repository.createWorkoutSession(routineId = 3)
+        repository.removeRoutine(repository.routines.first().first { it.id == 1 })
+
+        assertEquals(listOf(second to "Tirón", first to "Empuje"), repository.pastWorkouts.first().map { it.id to it.routineName })
+    }
+
+    @Test
+    fun `corregir una serie sin peso corrige el objetivo que dejo en la rutina`() = runBlocking {
+        val pullUps = repository.createExercise("Dominadas", equipmentTypeId = 6, isUnilateral = false)
+        repository.addExerciseToRoutine(1, pullUps)
+        suspend fun target() = repository.getExercisesWithDetailsForRoutine(1).first().last().routineExercise.targetReps
+        suspend fun train(): SetRecord {
+            val session = repository.createWorkoutSession(routineId = 1)
+            val set = repository.insertSetRecord(
+                SetRecord(
+                    sessionId = session, exerciseId = pullUps, setNumber = 1, targetReps = target(),
+                    weightUsed = 0.0, unit = WeightUnit.KG, repsCompleted = target(), rir = 0
+                )
+            )
+            repository.progressTargetReps(1, listOf(set))
+            return set
+        }
+
+        val first = train()
+        assertEquals(11, target())
+        repository.correctSet(first.copy(repsCompleted = 8))
+        assertEquals(10, target())
+        repository.correctSet(first)
+        assertEquals(11, target())
+
+        // Con otra sesión después, la vieja ya no decide nada.
+        val second = train()
+        assertEquals(12, target())
+        repository.correctSet(first.copy(repsCompleted = 8))
+        assertEquals(12, target())
+
+        // Tampoco se pisa un objetivo elegido a mano.
+        val inRoutine = repository.getExercisesWithDetailsForRoutine(1).first().last().routineExercise
+        repository.changeTargetReps(inRoutine.id, 3)
+        repository.correctSet(second.copy(repsCompleted = 5))
+        assertEquals(15, target())
+    }
+
+    @Test
+    fun `borrar una serie la saca de la cuenta y la ultima se lleva el entrenamiento`() = runBlocking {
+        val session = repository.createWorkoutSession(routineId = 1)
+        val good = registerSet(session)
+        val wrong = repository.insertSetRecord(good.copy(id = 0, setNumber = 2, repsCompleted = 1))
+        suspend fun proposed() = repository.getPlan(1).first().first().weight?.value
+        assertEquals(52.5, proposed())
+
+        repository.deleteSet(wrong)
+        assertEquals(62.5, proposed())
+        assertEquals(1, repository.pastWorkouts.first().size)
+
+        repository.deleteSet(good)
+        assertNull(proposed())
+        assertTrue(db.workoutDao().getSessions().isEmpty())
+    }
 }

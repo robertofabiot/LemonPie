@@ -8,7 +8,7 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 
 **Terminada** significa: APK firmado en GitHub Releases, con licencia MIT.
 
-**Fuera de alcance:** nube, cuentas, Google Play, comparaciones, gráficos, rachas, insignias, periodización y deloads programados.
+**Fuera de alcance:** servidores propios, cuentas, Google Play, comparaciones, gráficos, rachas, insignias, periodización y deloads programados.
 
 ## Estado por fase
 
@@ -18,7 +18,7 @@ Una app simple y linda que responde tres cosas: qué toca hoy, con qué peso y c
 | 2. Catálogo de ejercicios | Lista | Crear, editar y borrar ejercicios, con equipo y uno o dos lados | Nada |
 | 3. Constructor de rutinas | Lista | Ejercicios, series, repeticiones, orden y días | Nada |
 | 4. Motor y entrenamiento | Lista | Rutina del día, peso propuesto, pesos reales, descanso con aviso y retomar | Nada |
-| 5. Historial y respaldo | Sin empezar | Las series se guardan | Historial, corrección, exportar e importar |
+| 5. Historial y respaldo | Lista | Entrenamientos por mes, corregir y borrar series, exportar e importar | Nada |
 
 ## Decisiones cerradas
 
@@ -58,6 +58,19 @@ El resultado es el **promedio de repeticiones** de las series hechas con el peso
 - **Serie fallida** (menos de la mitad del objetivo): la siguiente aparece con el peso inferior disponible y una línea que lo explica. Se puede volver al anterior.
 - **Descanso:** un tiempo general en ajustes (90 segundos si no se cambia), ±30 segundos en el momento y vibración al terminar, aun con la pantalla apagada. Si la app no está a la vista, además avisa qué sigue.
 - **Entrenamiento a medias:** se puede seguir hasta 12 horas después de empezado. Pasado ese tiempo empieza uno nuevo, y las series del anterior quedan en el historial.
+
+### Historial
+
+- Muestra los entrenamientos por mes y, en cada uno, los ejercicios con su peso, repeticiones y RIR. Nada más.
+- **Tocar una serie la corrige.** La próxima propuesta ya usa el dato corregido.
+- **Borrar una serie** pide confirmación. Si era la única, también se borra el entrenamiento.
+- En un ejercicio sin peso, corregir también ajusta el objetivo que quedó en la rutina, salvo que se haya cambiado a mano o haya un entrenamiento posterior.
+
+### Respaldo
+
+- Un solo archivo `.json` con todos los datos, que se guarda donde se elija con el selector del sistema.
+- **Importar reemplaza todo**, no mezcla. Antes de preguntar, la app comprueba que el archivo sea un respaldo sano, y después dice de cuándo es y cuántos entrenamientos trae.
+- **Además, la copia automática de Android queda activada.** Si el teléfono la tiene encendida, guarda los datos en la cuenta de Google más o menos una vez por día, con Wi-Fi, y los recupera al reinstalar. No mantiene dos teléfonos al día entre sí y solo conserva la última copia, así que no reemplaza al archivo.
 
 ### Ejercicios sin peso
 
@@ -149,11 +162,13 @@ Una rutina no repite ejercicios, y varias pueden tener el mismo día. Borrar un 
 
 **Lista cuando:** dos sesiones seguidas de la misma rutina proponen los pesos que predicen los tests del motor.
 
-## Etapa 5. Historial y respaldo
+## Etapa 5. Historial y respaldo (lista)
 
-- [ ] Lista simple de entrenamientos con ejercicios, series, peso y RIR.
-- [ ] Editar y borrar una serie; la siguiente propuesta usa el dato corregido.
-- [ ] Exportar e importar un archivo con el selector del sistema, validándolo antes de reemplazar nada.
+- [x] Lista simple de entrenamientos con ejercicios, series, peso y RIR.
+- [x] Editar y borrar una serie; la siguiente propuesta usa el dato corregido.
+- [x] Exportar e importar un archivo con el selector del sistema, validándolo antes de reemplazar nada.
+
+**Falta comprobar en un teléfono real** el selector de archivos: las pruebas contestan por él, así que no cubren cómo guarda cada app, como Drive o Archivos. Tampoco se probó recuperar la copia automática de Android.
 
 **Lista cuando:** exportar, reinstalar e importar deja la app igual que antes.
 

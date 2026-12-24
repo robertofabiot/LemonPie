@@ -111,9 +111,20 @@ Cada serie apunta al ejercicio y copia el objetivo de ese momento, así que edit
 | `repsCompleted` | Int | |
 | `rir` | Int | 0, 1, 2 o 3, donde 3 significa 3 o más. |
 
+## Respaldo
+
+Exportar escribe un JSON con las ocho tablas, el tiempo de descanso, la fecha y la versión de la base (`Backup`). Importar sigue tres pasos:
+
+1. **Leer.** Se descarta lo que no tenga ese formato, sea de otra versión o traiga valores imposibles.
+2. **Probar.** Se carga en una base vacía en memoria, que rechaza relaciones rotas, como una serie de un ejercicio que no está.
+3. **Reemplazar.** Se borra e inserta todo en una sola transacción, con los mismos ids. Si algo falla, los datos quedan como estaban.
+
+Aparte, la copia automática de Android incluye la base y las preferencias. Solo deja afuera `device`, con lo que vale únicamente en ese teléfono. Las reglas están en `data_extraction_rules.xml` y, para Android 11 y anteriores, en `backup_rules.xml`.
+
 ## Reglas
 
 - **El historial no se pierde.** Una rutina o un ejercicio con series registradas no se borra: se archiva. Un ejercicio borrado o archivado también sale de las rutinas.
+- **Corregir una serie alcanza.** El próximo peso se calcula siempre desde las series, así que no hay nada más que actualizar. La excepción es el objetivo de un ejercicio sin peso, que está en `routine_exercises` y se corrige en la misma transacción.
 - **Lo que no está acá.** El tiempo de descanso y si ya se pidió permiso para avisos se guardan en las preferencias de la app (`Settings`).
 - **Datos iniciales.** `DatabaseSeed` los inserta en la misma transacción que crea las tablas.
-- **Cambios de esquema.** Todo cambio sube la versión y lleva su migración. Los esquemas exportados están en `app/schemas`. Si falta una migración, la app falla al abrir en lugar de borrar los datos.
+- **Cambios de esquema.** Todo cambio sube la versión, lleva su migración y tiene que seguir leyendo los respaldos de versiones anteriores. Los esquemas exportados están en `app/schemas`. Si falta una migración, la app falla al abrir en lugar de borrar los datos.
