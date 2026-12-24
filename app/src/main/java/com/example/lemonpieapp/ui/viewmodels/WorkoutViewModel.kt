@@ -29,6 +29,7 @@ sealed interface WorkoutState {
         /** Null si el ejercicio se hace sin peso. */
         val weight: Double?,
         val reps: Int,
+        val targetReps: Int,
         val isUnilateral: Boolean
     ) : WorkoutState
 
@@ -54,10 +55,18 @@ class WorkoutViewModel @Inject constructor(
 
     /** Todas las series de la rutina, una detrás de otra. */
     private var plan: List<PlannedSet> = emptyList()
-    private var position = 0
+
+    /** Las series ya anotadas en esta sesión, en orden. */
+    private val records = mutableListOf<SetRecord>()
+
+    /** La serie ya anotada que se está corrigiendo. */
+    private var correcting: SetRecord? = null
+
+    /** La primera serie sin anotar, o la que se corrige. Null al terminar. */
+    private val current: PlannedSet?
+        get() = correcting?.let { record -> plan.find { it.matches(record) } } ?: plan.find { records.none(it::matches) }
+
     private var weight = INITIAL_WEIGHT
-    private var lastSaved: SetRecord? = null
-    private var isCorrecting = false
     private var isSaving = false
 
     private val _state = MutableStateFlow<WorkoutState>(WorkoutState.Loading)
@@ -86,44 +95,40 @@ class WorkoutViewModel @Inject constructor(
         val shown = _state.value as? WorkoutState.Training ?: return
         if (isSaving || _rest.value != null) return
         isSaving = true
-        val weightUsed = shown.weight ?: 0.0
         shown.weight?.let { weight = it }
 
         viewModelScope.launch {
-            val corrected = lastSaved?.takeIf { isCorrecting }
-            if (corrected != null) {
-                lastSaved = corrected.copy(weightUsed = weightUsed, repsCompleted = shown.reps, rir = rir)
-                    .also { repository.updateSetRecord(it) }
-                isCorrecting = false
+            val corrected = correcting
+            val record = SetRecord(
+                id = corrected?.id ?: 0,
+                sessionId = sessionId ?: repository.createWorkoutSession(routineId).also { sessionId = it },
+                exerciseId = shown.exerciseId,
+                setNumber = shown.setNumber,
+                targetReps = shown.targetReps,
+                weightUsed = shown.weight ?: 0.0,
+                unit = WeightUnit.KG, // La pantalla todavía registra solo en kg
+                repsCompleted = shown.reps,
+                rir = rir
+            )
+            if (corrected == null) {
+                records += repository.insertSetRecord(record)
             } else {
-                val session = sessionId ?: repository.createWorkoutSession(routineId).also { sessionId = it }
-                lastSaved = repository.insertSetRecord(
-                    SetRecord(
-                        sessionId = session,
-                        exerciseId = shown.exerciseId,
-                        setNumber = shown.setNumber,
-                        targetReps = plan[position].exercise.routineExercise.targetReps,
-                        weightUsed = weightUsed,
-                        unit = WeightUnit.KG, // La pantalla todavía registra solo en kg
-                        repsCompleted = shown.reps,
-                        rir = rir
-                    )
-                )
+                repository.updateSetRecord(record)
+                records[records.indexOf(corrected)] = record
+                correcting = null
             }
-            position++
-            if (position == plan.size) sessionId?.let { repository.finishWorkoutSession(it) }
+            val isFinished = current == null
+            if (isFinished) repository.finishWorkoutSession(record.sessionId)
             showCurrentSet()
             isSaving = false
-            if (position < plan.size) startRest()
+            if (!isFinished) startRest()
         }
     }
 
     /** Vuelve a la serie recién anotada, con sus valores, para guardarla otra vez. */
     fun correctLastSet() {
-        val record = lastSaved ?: return
-        position--
-        isCorrecting = true
-        showCurrentSet(record.repsCompleted)
+        correcting = records.lastOrNull() ?: return
+        showCurrentSet()
         _rest.value = null
     }
 
@@ -141,15 +146,16 @@ class WorkoutViewModel @Inject constructor(
         _rest.value = Rest(SystemClock.elapsedRealtime() + REST_MILLIS, REST_MILLIS)
     }
 
-    private fun showCurrentSet(reps: Int? = null) {
-        val set = plan.getOrNull(position)
+    private fun showCurrentSet() {
+        val set = current
         _state.value = if (set == null) WorkoutState.Finished else WorkoutState.Training(
             exerciseId = set.exercise.exercise.id,
             exerciseName = set.exercise.exercise.name,
             setNumber = set.number,
             totalSets = set.exercise.routineExercise.targetSets,
             weight = weight.takeIf { set.usesWeight },
-            reps = reps ?: set.exercise.routineExercise.targetReps,
+            reps = correcting?.repsCompleted ?: set.exercise.routineExercise.targetReps,
+            targetReps = set.exercise.routineExercise.targetReps,
             isUnilateral = set.exercise.exercise.isUnilateral
         )
     }
@@ -157,7 +163,9 @@ class WorkoutViewModel @Inject constructor(
     private fun edit(change: WorkoutState.Training.() -> WorkoutState.Training) =
         _state.update { if (it is WorkoutState.Training) it.change() else it }
 
-    private data class PlannedSet(val exercise: RoutineExerciseWithExercise, val number: Int, val usesWeight: Boolean)
+    private data class PlannedSet(val exercise: RoutineExerciseWithExercise, val number: Int, val usesWeight: Boolean) {
+        fun matches(record: SetRecord) = record.exerciseId == exercise.exercise.id && record.setNumber == number
+    }
 
     private companion object {
         // Provisionales hasta que el motor proponga el peso y el descanso se elija en Ajustes.
