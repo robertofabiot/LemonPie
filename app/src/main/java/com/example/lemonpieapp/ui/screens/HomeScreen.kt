@@ -141,7 +141,7 @@ private fun ChosenRoutine(
         hasTabs = true,
         bottom = {
             if (plan.exercises.isEmpty()) LemonButton("Agregar ejercicios", { onOpen(plan.routine.id) })
-            else LemonButton("Empezar", { onStart(plan.routine.id) })
+            else LemonButton(if (plan.isStarted) "Seguir" else "Empezar", { onStart(plan.routine.id) })
         }
     ) {
         Row(

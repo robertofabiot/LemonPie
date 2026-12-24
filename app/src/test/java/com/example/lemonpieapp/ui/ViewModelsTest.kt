@@ -151,6 +151,26 @@ class ViewModelsTest {
     }
 
     @Test
+    fun `hoy ofrece seguir el entrenamiento que quedo a medias`() = runBlocking {
+        val home = homeViewModel()
+        assertNotNull(home.state.await { it.chosen == null })
+        val workout = workoutViewModel()
+        workout.start(80.0)
+        workout.saveSet(rir = 0)
+
+        val started = home.state.await { it.chosen != null }.chosen!!
+        assertEquals("Empuje", started.routine.name)
+        assertTrue(started.isStarted)
+        // Lo de hoy todavía no es historial: el peso sigue siendo el que se eligió al empezar.
+        assertNull(started.exercises.first().weight)
+
+        repository.finishWorkoutSession(1)
+        home.choose(started.routine)
+        val next = home.state.await { it.chosen?.isStarted == false }.chosen!!
+        assertEquals(kg(82.5), next.exercises.first().weight)
+    }
+
+    @Test
     fun `hoy muestra el peso que toca en cada ejercicio`() = runBlocking {
         val home = homeViewModel()
         home.choose(repository.routines.first().first())
@@ -159,6 +179,8 @@ class ViewModelsTest {
         val workout = workoutViewModel()
         workout.start(80.0)
         workout.saveSet(rir = 0)
+        workout.training { it.setNumber == 2 }
+        repository.finishWorkoutSession(1)
         val exercises = home.state.await { state -> state.chosen!!.exercises.any { it.weight != null } }.chosen!!.exercises
         assertEquals(listOf(kg(82.5), null, null), exercises.map { it.weight })
     }

@@ -34,7 +34,9 @@ class WorkoutFlowTest : AppTest() {
         waitFor("27,5")
 
         tapLabel("Salir del entrenamiento")
-        waitFor("Empezar")
+        waitFor("Seguir")
+        tap("Seguir")
+        waitForLabel("Serie 2 de 4")
     }
 
     @Test
