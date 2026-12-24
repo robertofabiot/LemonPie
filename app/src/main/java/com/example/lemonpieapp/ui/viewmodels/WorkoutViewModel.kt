@@ -167,6 +167,9 @@ class WorkoutViewModel @Inject constructor(
 
     fun endRest() = setRest(null)
 
+    /** Solo la primera vez: si dice que no, no se insiste. */
+    fun shouldAskForNotices(): Boolean = settings.askOnceForNotices()
+
     /** Al salir a mitad de un descanso ya no hay nada que avisar. */
     fun leave() = alarm.cancel()
 
@@ -175,9 +178,12 @@ class WorkoutViewModel @Inject constructor(
         setRest(Rest(SystemClock.elapsedRealtime() + millis, millis))
     }
 
+    private fun describeNext(): String =
+        current?.let { "${it.planned.item.exercise.name}, serie ${it.number} de ${it.planned.item.routineExercise.targetSets}" }.orEmpty()
+
     private fun setRest(rest: Rest?) {
         val before = _rest.value
-        if (rest != null) alarm.schedule(rest.endsAt)
+        if (rest != null) alarm.schedule(rest.endsAt, describeNext())
         // Si terminó solo, el aviso está por salir y no hay que quitarlo.
         else if (before != null && before.endsAt > SystemClock.elapsedRealtime()) alarm.cancel()
         _rest.value = rest

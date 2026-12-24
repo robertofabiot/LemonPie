@@ -1,6 +1,10 @@
 package com.example.lemonpieapp.ui.screens
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -42,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.domain.Weight
+import com.example.lemonpieapp.rest.RestNotice
 import com.example.lemonpieapp.ui.components.LemonButton
 import com.example.lemonpieapp.ui.components.LemonIcons
 import com.example.lemonpieapp.ui.components.LocalPageScope
@@ -92,6 +98,7 @@ fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewMode
     var tapped by remember { mutableStateOf(Offset.Unspecified) }
     val exit = { viewModel.leave(); onExit() }
     BackHandler(onBack = exit)
+    AskForNotices(isResting = rest != null, viewModel::shouldAskForNotices)
 
     Box(Modifier.fillMaxSize()) {
         // Mientras otra capa la tapa, un lector de pantalla tampoco debe encontrarla.
@@ -109,6 +116,18 @@ fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewMode
             onEnd = viewModel::endRest
         )
         FinishLayer(isFinished, tapped, exit)
+    }
+}
+
+/** En el primer descanso pide permiso para avisar cuando termine. Se pregunta una sola vez. */
+@Composable
+private fun AskForNotices(isResting: Boolean, shouldAsk: () -> Boolean) {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(isResting) {
+        if (!isResting || RestNotice.canShow(context) || !shouldAsk()) return@LaunchedEffect
+        delay(Motion.REVEAL.toLong())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 

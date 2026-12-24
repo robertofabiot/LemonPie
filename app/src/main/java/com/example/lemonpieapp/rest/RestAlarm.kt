@@ -15,20 +15,24 @@ import javax.inject.Inject
 class RestAlarm @Inject constructor(@ApplicationContext private val context: Context) {
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
-    private val intent: PendingIntent
-        get() = PendingIntent.getBroadcast(
-            context, 0,
-            Intent(context, RestReceiver::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+    private fun intent(next: String = "") = PendingIntent.getBroadcast(
+        context, 0,
+        Intent(context, RestReceiver::class.java).putExtra(RestReceiver.NEXT, next).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
 
-    /** Reemplaza al aviso anterior, si había. [endsAt] es una hora de `SystemClock.elapsedRealtime`. */
-    fun schedule(endsAt: Long) {
+    /**
+     * Reemplaza al aviso anterior, si había.
+     *
+     * @param endsAt una hora de `SystemClock.elapsedRealtime`.
+     * @param next lo que sigue después del descanso.
+     */
+    fun schedule(endsAt: Long, next: String) {
         // En Android 12 se puede quitar este permiso desde los ajustes del teléfono: avisa igual, pero menos puntual.
         val canBeExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-        if (canBeExact) alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, endsAt, intent)
-        else alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, endsAt, intent)
+        if (canBeExact) alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, endsAt, intent(next))
+        else alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, endsAt, intent(next))
     }
 
-    fun cancel() = alarms.cancel(intent)
+    fun cancel() = alarms.cancel(intent())
 }

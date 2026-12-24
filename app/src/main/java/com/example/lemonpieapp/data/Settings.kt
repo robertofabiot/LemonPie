@@ -21,7 +21,15 @@ class Settings @Inject constructor(@ApplicationContext context: Context) {
         preferences.edit().putInt(REST, _restSeconds.value).apply()
     }
 
+    /** Si todavía no se pidió permiso para mostrar avisos. Al consultarlo queda pedido. */
+    fun askOnceForNotices(): Boolean {
+        val isFirst = !preferences.getBoolean(ASKED_NOTICES, false)
+        if (isFirst) preferences.edit().putBoolean(ASKED_NOTICES, true).apply()
+        return isFirst
+    }
+
     private companion object {
+        const val ASKED_NOTICES = "askedNotices"
         const val REST = "restSeconds"
         const val DEFAULT_REST = 90
         const val REST_STEP = 15
