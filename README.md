@@ -17,7 +17,9 @@
   <img src="https://img.shields.io/badge/SQLite-Room-003B57?logo=sqlite&logoColor=white" alt="SQLite con Room">
 </p>
 
----
+<p align="center">
+  <img src="Docs/capturas.png" alt="Cuatro pantallas: la rutina de hoy con sus pesos, una serie de 65 kg por 10 repeticiones, el descanso en 1:07 y un entrenamiento del historial" width="820">
+</p>
 
 ## De qué trata
 
