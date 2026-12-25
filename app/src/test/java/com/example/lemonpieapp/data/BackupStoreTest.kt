@@ -67,6 +67,7 @@ class BackupStoreTest {
         }
         repository.removeRoutine(repository.routines.first().single { it.id == 2 })
         repository.removeExercise(dips)
+        repository.countStack(home.id, 4)
         repository.setActiveProfile(home.id)
         repository.deleteGymProfile(principal)
         settings.setRest(150)
@@ -108,7 +109,9 @@ class BackupStoreTest {
             // Un tipo de carga que no existe, un ejercicio de un equipo que no está y un valor imposible.
             file.replaceFirst("PLATE_LOADED", "NUBE"),
             file.replaceFirst("\"equipmentTypeId\":4", "\"equipmentTypeId\":99"),
-            file.replaceFirst("\"targetSets\":4", "\"targetSets\":0")
+            file.replaceFirst("\"targetSets\":4", "\"targetSets\":0"),
+            // Una polea de mil millones de placas.
+            file.replaceFirst("\"weightValue\":50.0,\"unit\":\"KG\"", "\"weightValue\":1.0E9,\"unit\":\"STACK\"")
         )
         wrong.forEach { text ->
             assertTrue(text != file)

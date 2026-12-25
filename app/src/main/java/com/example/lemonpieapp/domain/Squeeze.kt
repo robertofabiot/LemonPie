@@ -20,7 +20,7 @@ object Squeeze {
     /** Repeticiones por debajo del objetivo, en promedio, que todavía mantienen el peso. */
     private const val TOLERATED_MISSING_REPS = 2
 
-    /** Con kg y lb mezclados, dos pesos a menos de una libra (20 kg y 45 lb) son el mismo. */
+    /** Con kg y lb mezclados, dos pesos a menos de una libra (20 kg y 45 lb) son el mismo. Una placa es siempre más. */
     private const val SMALLEST_STEP_KG = KG_PER_LB
 
     private const val EPSILON = 1e-6
@@ -30,7 +30,7 @@ object Squeeze {
      *
      * @param lastSets series del ejercicio en la última sesión, en orden.
      * @param targetReps objetivo que tenían esas series.
-     * @param available pesos del gimnasio activo, de menor a mayor.
+     * @param available pesos del gimnasio activo, de menor a mayor y comparables con los de [lastSets].
      * @param wasFirstTime si en esa sesión se hizo el ejercicio por primera vez.
      */
     fun nextSessionWeight(

@@ -13,6 +13,7 @@ import com.example.lemonpieapp.domain.RESUME_MILLIS
 import com.example.lemonpieapp.domain.SetResult
 import com.example.lemonpieapp.domain.Squeeze
 import com.example.lemonpieapp.domain.Weight
+import com.example.lemonpieapp.domain.areComparableTo
 import com.example.lemonpieapp.domain.canResume
 import com.example.lemonpieapp.domain.result
 import com.example.lemonpieapp.domain.step
@@ -203,7 +204,8 @@ class WorkoutViewModel @Inject constructor(
         val done = records.filter { it.exerciseId == exercise.id }
         // El objetivo sin peso ya puede haber subido en la rutina, pero para la próxima vez.
         val targetReps = done.firstOrNull()?.targetReps ?: target.targetReps
-        val last = done.lastOrNull().takeIf { correcting == null }?.result
+        // Si el equipo dejó de medirse igual a mitad del entrenamiento, el peso anterior ya no dice nada.
+        val last = done.lastOrNull().takeIf { correcting == null }?.result?.takeIf { weights.areComparableTo(it.weight) }
         val weight = correcting?.result?.weight
             ?: last?.let { Squeeze.nextSetWeight(it, targetReps, weights) }
             ?: set.planned.weight

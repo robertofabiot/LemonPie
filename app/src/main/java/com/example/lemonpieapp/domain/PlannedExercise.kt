@@ -12,14 +12,23 @@ data class PlannedExercise(
     val weight: Weight?
 )
 
-/** @param lastSets series de la última sesión del ejercicio, en orden. */
-fun planExercise(item: RoutineExerciseWithExercise, weights: List<Weight>, lastSets: List<LastSet>) = PlannedExercise(
-    item = item,
-    weights = weights,
-    weight = Squeeze.nextSessionWeight(
-        lastSets = lastSets.map { it.record.result },
-        targetReps = lastSets.firstOrNull()?.record?.targetReps ?: item.routineExercise.targetReps,
-        available = weights,
-        wasFirstTime = lastSets.any { it.wasFirstTime }
+/**
+ * @param lastSets series de la última sesión del ejercicio, en orden. Si se hizo con pesos marcados
+ * y también con placas, trae la última de cada una: solo sirve la que se mide como [weights].
+ */
+fun planExercise(item: RoutineExerciseWithExercise, weights: List<Weight>, lastSets: List<LastSet>): PlannedExercise {
+    val comparable = lastSets.filter { weights.areComparableTo(it.record.result.weight) }
+    return PlannedExercise(
+        item = item,
+        weights = weights,
+        weight = Squeeze.nextSessionWeight(
+            lastSets = comparable.map { it.record.result },
+            targetReps = comparable.firstOrNull()?.record?.targetReps ?: item.routineExercise.targetReps,
+            available = weights,
+            wasFirstTime = comparable.any { it.wasFirstTime }
+        )
     )
-)
+}
+
+/** Los pesos de un equipo se miden todos igual, así que alcanza con mirar uno. */
+fun List<Weight>.areComparableTo(weight: Weight): Boolean = firstOrNull()?.isComparableTo(weight) ?: false

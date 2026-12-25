@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** Cómo se arma el peso de un equipo a partir del inventario del gimnasio. */
 enum class LoadType {
-    /** El peso se elige directo de la lista: mancuernas, poleas, máquinas. */
+    /** El peso se elige directo: de una lista, como en las mancuernas, o por cantidad de placas. */
     DIRECT,
 
     /** El peso es la barra más discos iguales a cada lado. */

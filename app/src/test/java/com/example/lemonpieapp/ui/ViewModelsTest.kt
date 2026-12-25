@@ -480,6 +480,36 @@ class ViewModelsTest {
     }
 
     @Test
+    fun `si a mitad del entrenamiento el equipo pasa a placas se vuelve a elegir`() = runBlocking {
+        val before = workoutViewModel()
+        before.start()
+        before.saveSet(rir = 0)
+        before.training { it.setNumber == 2 }
+
+        repository.countStack(1, 1)
+        val after = workoutViewModel()
+        assertTrue(after.training { it.setNumber == 2 }.mustChooseWeight)
+        after.chooseWeight(Weight(3.0, WeightUnit.STACK))
+        after.changeWeight(up = true)
+        after.saveSet(rir = 0)
+        assertEquals(Weight(4.0, WeightUnit.STACK), after.training { it.setNumber == 3 }.weight)
+    }
+
+    @Test
+    fun `una serie en placas se corrige en placas aunque el equipo ya tenga numeros`() = runBlocking {
+        val id = repository.insertSetRecord(
+            SetRecord(
+                sessionId = repository.createWorkoutSession(1), exerciseId = 3, setNumber = 1, targetReps = 15,
+                weightUsed = 5.0, unit = WeightUnit.STACK, repsCompleted = 15, rir = 0
+            )
+        ).id
+        val viewModel = SetViewModel(repository, SavedStateHandle(mapOf("setId" to id))).tracked()
+        viewModel.correction.await { true }
+        viewModel.changeWeight(up = true)
+        assertEquals(Weight(6.0, WeightUnit.STACK), viewModel.correction.await { it.record.weightUsed != 5.0 }.weight)
+    }
+
+    @Test
     fun `si ya estaban todas las series lo da por terminado`() = runBlocking {
         val viewModel = workoutViewModel()
         viewModel.start()

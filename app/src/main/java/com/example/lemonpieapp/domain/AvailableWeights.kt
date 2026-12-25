@@ -15,21 +15,36 @@ private const val SAME_KG = 1e-6
 private const val SCALE = 1000
 
 /**
- * Pesos que se pueden armar con un equipo, de menor a mayor.
+ * Pesos que se pueden armar con un equipo, de menor a mayor. Son todos comparables entre sí.
  *
  * @param own pesos cargados para el equipo: las mancuernas, los pasos de la polea o las barras.
  * @param plates discos del gimnasio. Solo cuentan en equipos [LoadType.PLATE_LOADED].
  */
-fun availableWeights(loadType: LoadType, own: List<Weight>, plates: List<Weight>): List<Weight> = when (loadType) {
-    LoadType.DIRECT, LoadType.PLATES -> own
-    LoadType.PLATE_LOADED -> barLoads(own, plates)
-    LoadType.BODYWEIGHT -> emptyList()
-}.distinct().sortedBy { it.load }
+fun availableWeights(loadType: LoadType, own: List<Weight>, plates: List<Weight>): List<Weight> {
+    val marked = own.filter { it.unit != WeightUnit.STACK }
+    return when (loadType) {
+        // Si se cuentan placas, los pesos que tenía antes quedan guardados pero no se usan.
+        LoadType.DIRECT -> own.stackSize()?.let(::stackWeights) ?: marked
+        LoadType.PLATES -> marked
+        LoadType.PLATE_LOADED -> barLoads(marked, plates)
+        LoadType.BODYWEIGHT -> emptyList()
+    }.distinct().sortedBy { it.load }
+}
 
-/** Pesos para cuando el gimnasio no tiene ninguno cargado de ese equipo, así igual se puede entrenar. */
+/** El tope de placas que puede tener un equipo. */
+const val MAX_STACK = 50
+
+/** Cuántas placas tiene el equipo, o null si sus pesos están marcados. */
+fun List<Weight>.stackSize(): Int? = filter { it.unit == WeightUnit.STACK }.maxOfOrNull { it.value.toInt() }
+
+/** De una placa hasta todas. */
+private fun stackWeights(size: Int): List<Weight> = (1..size).map { Weight(it.toDouble(), WeightUnit.STACK) }
+
+/** Pesos para cuando no hay ninguno cargado de ese equipo, así igual se puede entrenar. */
 fun genericWeights(unit: WeightUnit): List<Weight> = when (unit) {
     WeightUnit.KG -> (1..120).map { Weight(it * 2.5, unit) }
     WeightUnit.LB -> (1..120).map { Weight(it * 5.0, unit) }
+    WeightUnit.STACK -> stackWeights(MAX_STACK)
 }
 
 /** El peso que sigue a [current] hacia arriba o hacia abajo, aunque [current] no esté en la lista. */

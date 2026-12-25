@@ -266,6 +266,44 @@ class DatabaseTest {
         assertEquals(Weight(145.0, WeightUnit.LB), plannedBench(1))
     }
 
+    @Test
+    fun `las placas y los kilos llevan cada uno su historia`() = runBlocking {
+        val triceps = 3
+        val pulley = 4
+        suspend fun train(value: Double, unit: WeightUnit) = repository.insertSetRecord(
+            SetRecord(
+                sessionId = repository.createWorkoutSession(1), exerciseId = triceps, setNumber = 1, targetReps = 15,
+                weightUsed = value, unit = unit, repsCompleted = 15, rir = 0
+            )
+        )
+        suspend fun planned() = repository.getPlan(1).first().single { it.item.exercise.id == triceps }
+
+        train(25.0, WeightUnit.KG)
+        assertEquals(Weight(30.0, WeightUnit.KG), planned().weight)
+
+        // Con placas no se sabe a cuánto equivale: se elige como la primera vez.
+        repository.countStack(1, pulley)
+        repository.changeStack(1, pulley, -3)
+        assertNull(planned().weight)
+        assertEquals((1..12).map { Weight(it.toDouble(), WeightUnit.STACK) }, planned().weights)
+        train(5.0, WeightUnit.STACK)
+        assertEquals(Weight(6.0, WeightUnit.STACK), planned().weight)
+
+        // Al volver a los números, los pesos y su historia siguen ahí.
+        repository.stopCountingStack(1, pulley, LoadType.DIRECT)
+        assertEquals(Weight(30.0, WeightUnit.KG), planned().weight)
+    }
+
+    @Test
+    fun `la cantidad de placas no sale de sus limites`() = runBlocking {
+        suspend fun size() = repository.getWeights(4).size
+        repository.countStack(1, 4)
+        repository.changeStack(1, 4, -100)
+        assertEquals(1, size())
+        repository.changeStack(1, 4, 100)
+        assertEquals(50, size())
+    }
+
     // --- Historial ---
 
     @Test

@@ -6,7 +6,10 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 
-/** Un peso que existe en un gimnasio. No guarda cantidades: se asume que hay suficientes. */
+/**
+ * Un peso que existe en un gimnasio. No guarda cantidades: se asume que hay suficientes.
+ * Con [WeightUnit.STACK] es una sola fila, y [weightValue] es cuántas placas tiene el equipo.
+ */
 @Serializable
 @Entity(
     tableName = "inventory",

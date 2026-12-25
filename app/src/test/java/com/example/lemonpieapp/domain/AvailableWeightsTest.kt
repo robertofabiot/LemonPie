@@ -68,4 +68,14 @@ class AvailableWeightsTest {
         assertEquals(Weight(20.0, WeightUnit.KG), weights.step(Weight(30.0, WeightUnit.LB), up = true))
         assertEquals(Weight(12.5, WeightUnit.KG), weights.step(Weight(30.0, WeightUnit.LB), up = false))
     }
+
+    @Test
+    fun `un equipo sin numeros ofrece de una placa a todas, aunque tenga pesos guardados`() {
+        val stack = Weight(4.0, WeightUnit.STACK)
+        val weights = availableWeights(LoadType.DIRECT, kg(5.0, 10.0) + stack, emptyList())
+        assertEquals(listOf(1.0, 2.0, 3.0, 4.0), weights.map { it.value })
+        assertTrue(weights.all { it.unit == WeightUnit.STACK })
+        // En una barra, las placas no pintan nada.
+        assertEquals(kg(20.0), availableWeights(LoadType.PLATE_LOADED, kg(20.0) + stack, emptyList()))
+    }
 }

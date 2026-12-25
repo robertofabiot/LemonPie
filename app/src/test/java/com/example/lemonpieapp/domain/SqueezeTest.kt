@@ -165,4 +165,19 @@ class SqueezeTest {
         assertEquals(8, Squeeze.nextTargetReps(listOf(8, 8, 7), 8))
         assertNull(Squeeze.nextTargetReps(emptyList(), 8))
     }
+
+    @Test
+    fun `con placas sube y baja de a una`() {
+        fun plates(value: Int) = Weight(value.toDouble(), WeightUnit.STACK)
+        val stack = (1..12).map(::plates)
+        fun next(from: Int, reps: Int, rir: Int) = Squeeze.nextSessionWeight(List(3) { SetResult(plates(from), reps, rir) }, 10, stack)
+
+        assertEquals(plates(6), next(from = 5, reps = 10, rir = 2))
+        assertEquals(plates(6), next(from = 5, reps = 10, rir = 0))
+        assertEquals(plates(5), next(from = 5, reps = 9, rir = 0))
+        assertEquals(plates(4), next(from = 5, reps = 6, rir = 0))
+        assertEquals(plates(12), next(from = 12, reps = 10, rir = 2))
+        assertEquals(plates(1), next(from = 1, reps = 2, rir = 0))
+        assertEquals(plates(4), Squeeze.nextSetWeight(SetResult(plates(5), 4, 0), 10, stack))
+    }
 }
