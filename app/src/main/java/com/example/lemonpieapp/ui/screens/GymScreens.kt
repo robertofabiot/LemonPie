@@ -79,6 +79,7 @@ import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
 import com.example.lemonpieapp.ui.viewmodels.BackupViewModel
 import com.example.lemonpieapp.ui.viewmodels.Equipment
+import com.example.lemonpieapp.ui.viewmodels.EquipmentKind
 import com.example.lemonpieapp.ui.viewmodels.GymState
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
 import com.example.lemonpieapp.ui.viewmodels.SettingsViewModel
@@ -219,8 +220,9 @@ fun GymScreen(
     }
 }
 
-/** Del más liviano al más pesado: "2,5 a 30". Solo dice la unidad si no es la del gimnasio. */
+/** Del más liviano al más pesado: "2,5 a 30". Solo dice la unidad si no es la del gimnasio. Si se cuentan placas, cuántas son. */
 private fun Equipment.range(units: UnitSystem): String {
+    if (stack != null) return formatWeight(Weight(stack.toDouble(), WeightUnit.STACK))
     fun text(weight: Inventory) = formatWeight(weight.weightValue) + if (weight.unit.isObviousIn(units)) "" else " ${weight.unit.label}"
     return when (weights.size) {
         0 -> "Sin pesos"
@@ -231,14 +233,18 @@ private fun Equipment.range(units: UnitSystem): String {
 
 private fun WeightUnit.isObviousIn(units: UnitSystem) = name == units.name
 
-private val LoadOptions = listOf(LoadType.DIRECT to "Pesos fijos", LoadType.PLATE_LOADED to "Con discos")
+private val KindOptions = listOf(
+    EquipmentKind.FIXED to "Pesos fijos", EquipmentKind.WITH_PLATES to "Con discos", EquipmentKind.STACK to "Placas"
+)
 
 /** Qué números van en cada equipo, que es donde es fácil confundirse. */
-private fun describe(loadType: LoadType, plates: String): String = when (loadType) {
-    LoadType.PLATE_LOADED -> "Aquí va lo que pesa sin discos. La app le suma los de $plates, iguales a cada lado."
-    LoadType.PLATES -> "Van de a dos, uno a cada lado de la barra: con una de 20 y discos de 10, levantas 40."
-    else -> "Cada peso ya viene armado, como en las mancuernas."
+private fun describe(kind: EquipmentKind, plates: String): String = when (kind) {
+    EquipmentKind.FIXED -> "Cada peso ya viene armado, como en las mancuernas."
+    EquipmentKind.WITH_PLATES -> "Aquí va lo que pesa sin discos. La app le suma los de $plates, iguales a cada lado."
+    EquipmentKind.STACK -> "Para poleas y máquinas sin números: al entrenar anotas cuántas placas levantas."
 }
+
+private const val ABOUT_PLATES = "Van de a dos, uno a cada lado de la barra: con una de 20 y discos de 10, levantas 40."
 
 /** Cómo se llama en la app la lista de discos. */
 private fun GymState?.platesName() = this?.equipment?.find { it.type.loadType == LoadType.PLATES }?.type?.name ?: "Discos"
@@ -247,18 +253,18 @@ private fun GymState?.platesName() = this?.equipment?.find { it.type.loadType ==
 fun NewEquipmentScreen(onBack: () -> Unit, viewModel: GymViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
     var name by rememberSaveable { mutableStateOf("") }
-    var loadType by rememberSaveable { mutableStateOf(LoadType.DIRECT) }
+    var kind by rememberSaveable { mutableStateOf(EquipmentKind.FIXED) }
     PromptPage(
         value = name,
         onValueChange = { name = it },
         placeholder = "Nombre",
         confirm = "Agregar equipo",
         isValid = name.isNotBlank(),
-        onConfirm = { viewModel.addEquipment(name, loadType, onBack) },
+        onConfirm = { viewModel.addEquipment(name, kind, onBack) },
         onBack = onBack
     ) {
-        Choice(LoadOptions, loadType, { loadType = it }, Modifier.padding(top = 20.dp))
-        SoftText(describe(loadType, state.platesName()), Modifier.padding(top = 16.dp))
+        Choice(KindOptions, kind, { kind = it }, Modifier.padding(top = 20.dp))
+        SoftText(describe(kind, state.platesName()), Modifier.padding(top = 16.dp))
     }
 }
 
@@ -274,7 +280,7 @@ fun EquipmentScreen(equipmentTypeId: Int, onBack: () -> Unit, onAdd: () -> Unit,
     Page(
         navigation = LemonIcons.Back,
         onNavigation = onBack,
-        action = { IconAction(LemonIcons.Plus, "Agregar peso", onAdd, Modifier.offset(x = 11.dp)) },
+        action = { if (item?.stack == null) IconAction(LemonIcons.Plus, "Agregar peso", onAdd, Modifier.offset(x = 11.dp)) },
         bottom = {
             val last = rememberLast(removed)
             AnimatedVisibility(
@@ -297,12 +303,33 @@ fun EquipmentScreen(equipmentTypeId: Int, onBack: () -> Unit, onAdd: () -> Unit,
             item("carga", span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(bottom = 12.dp)) {
                     // Los discos no se cambian: son los que se suman a todo lo demás.
-                    if (type.loadType != LoadType.PLATES) {
-                        Choice(LoadOptions, type.loadType, { viewModel.setLoadType(type.id, it) }, Modifier.padding(bottom = 12.dp))
+                    val arePlates = type.loadType == LoadType.PLATES
+                    if (!arePlates) {
+                        Choice(
+                            KindOptions, item.kind,
+                            {
+                                removed = null
+                                viewModel.setKind(item, it)
+                            },
+                            Modifier.padding(bottom = 12.dp)
+                        )
                     }
-                    val hint = if (weights.isEmpty()) "Toca + para agregar los que hay." else "Toca un peso para quitarlo."
-                    SoftText("${describe(type.loadType, state.platesName())} $hint")
+                    val hint = when {
+                        item.stack != null -> null
+                        weights.isEmpty() -> "Toca + para agregar los que hay."
+                        else -> "Toca un peso para quitarlo."
+                    }
+                    SoftText(listOfNotNull(if (arePlates) ABOUT_PLATES else describe(item.kind, state.platesName()), hint).joinToString(" "))
                 }
+            }
+            if (item.stack != null) {
+                item("placas", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        Text("Cuántas tiene", style = MaterialTheme.typography.titleLarge)
+                        Box(Modifier.offset(x = 14.dp)) { SmallStepper(item.stack, "placas", { viewModel.changeStack(type.id, it) }) }
+                    }
+                }
+                return@LazyVerticalGrid
             }
             // La clave es el peso, y no su id, para que al deshacer vuelva a su lugar.
             items(weights, key = { "${it.weightValue}${it.unit}" }) { weight ->

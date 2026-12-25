@@ -75,4 +75,30 @@ class WorkoutFlowTest : AppTest() {
         tap("Tirón")
         waitFor("Esta rutina no tiene ejercicios.")
     }
+
+    @Test
+    fun `una polea sin numeros se entrena contando placas`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Ajustes")
+        waitFor("Principal")
+        compose.mainClock.autoAdvance = false
+        tap("Principal"); settle()
+        tap("Barra"); settle()
+        tap("Placas"); settle()
+        assertEquals(1, count("15"))
+        compose.onNodeWithContentDescription("Agregar peso").assertDoesNotExist()
+        tapLabel("Menos placas"); settle()
+        tapLabel("Volver"); settle()
+        assertEquals(1, count("14\u00A0placas"))
+
+        tapLabel("Volver"); settle()
+        tap("Hoy"); settle()
+        tap("Empuje"); settle()
+        tap("Empezar"); settle()
+        assertEquals(1, count("Primera vez: elige con cuántas placas empezar."))
+        tap("Empezar con 1\u00A0placa"); settle()
+        assertEquals(1, count("placa"))
+        tapLabel("Más peso"); settle()
+        assertEquals(listOf(1, 1), listOf(count("2"), count("placas")))
+    }
 }

@@ -249,10 +249,6 @@ class LemonPieRepository @Inject constructor(
         routineDao.renameEquipmentType(equipmentTypeId, name)
     }
 
-    suspend fun setLoadType(equipmentTypeId: Int, loadType: LoadType) {
-        routineDao.setLoadType(equipmentTypeId, loadType)
-    }
-
     /**
      * En ese gimnasio, el equipo pasa a contarse por placas. Los pesos marcados que tenía no se borran,
      * así que con [stopCountingStack] vuelven.
@@ -265,6 +261,7 @@ class LemonPieRepository @Inject constructor(
         )
     }
 
+    /** Sus pesos pasan a ser los marcados, solos o sumados a los discos según [loadType]. */
     suspend fun stopCountingStack(gymProfileId: Int, equipmentTypeId: Int, loadType: LoadType) = workoutDao.inTransaction {
         inventoryDao.deleteStack(gymProfileId, equipmentTypeId)
         routineDao.setLoadType(equipmentTypeId, loadType)
