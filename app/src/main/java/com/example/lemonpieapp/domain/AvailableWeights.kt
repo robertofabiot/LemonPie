@@ -1,7 +1,6 @@
 package com.example.lemonpieapp.domain
 
 import com.example.lemonpieapp.data.entities.LoadType
-import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -25,16 +24,17 @@ fun availableWeights(loadType: LoadType, own: List<Weight>, plates: List<Weight>
     LoadType.DIRECT, LoadType.PLATES -> own
     LoadType.PLATE_LOADED -> barLoads(own, plates)
     LoadType.BODYWEIGHT -> emptyList()
-}.distinct().sortedBy { it.kg }
+}.distinct().sortedBy { it.load }
 
 /** Pesos para cuando el gimnasio no tiene ninguno cargado de ese equipo, así igual se puede entrenar. */
-fun genericWeights(units: UnitSystem): List<Weight> =
-    if (units == UnitSystem.LB) (1..120).map { Weight(it * 5.0, WeightUnit.LB) }
-    else (1..120).map { Weight(it * 2.5, WeightUnit.KG) }
+fun genericWeights(unit: WeightUnit): List<Weight> = when (unit) {
+    WeightUnit.KG -> (1..120).map { Weight(it * 2.5, unit) }
+    WeightUnit.LB -> (1..120).map { Weight(it * 5.0, unit) }
+}
 
 /** El peso que sigue a [current] hacia arriba o hacia abajo, aunque [current] no esté en la lista. */
 fun List<Weight>.step(current: Weight, up: Boolean): Weight =
-    (if (up) firstOrNull { it.kg > current.kg + SAME_KG } else lastOrNull { it.kg < current.kg - SAME_KG }) ?: current
+    (if (up) firstOrNull { it.load > current.load + SAME_KG } else lastOrNull { it.load < current.load - SAME_KG }) ?: current
 
 private fun barLoads(bars: List<Weight>, plates: List<Weight>): List<Weight> {
     // Una prensa o similar puede no tener barra: el peso es solo el de los discos.

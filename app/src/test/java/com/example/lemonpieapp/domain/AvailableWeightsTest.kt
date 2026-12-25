@@ -48,9 +48,9 @@ class AvailableWeightsTest {
     @Test
     fun `las combinaciones llegan hasta 500 kg`() {
         val weights = bar(kg(20.0), kg(1.25, 2.5, 5.0, 10.0, 15.0, 20.0, 25.0))
-        assertEquals(500.0, weights.last().kg, 0.0)
+        assertEquals(500.0, weights.last().load, 0.0)
         assertEquals(193, weights.size)
-        assertTrue(bar(lb(45.0), lb(2.5)).last().kg <= 500.0)
+        assertTrue(bar(lb(45.0), lb(2.5)).last().load <= 500.0)
     }
 
     @Test

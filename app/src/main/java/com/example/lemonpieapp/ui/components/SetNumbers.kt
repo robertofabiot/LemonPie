@@ -57,7 +57,7 @@ fun SetNumbers(
                 title()
                 Box(Modifier.heightIn(min = numberHeight * 0.3f)) { note() }
                 if (weight != null) {
-                    BigNumber(formatWeight(weight.value), weight.kg, weight.unit.label, "peso", numberHeight, onWeight, weightModifier)
+                    BigNumber(formatWeight(weight.value), weight.load, weight.unit.label, "peso", numberHeight, onWeight, weightModifier)
                     Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
                 }
                 val unit = if (isUnilateral) "repeticiones por lado" else "repeticiones"

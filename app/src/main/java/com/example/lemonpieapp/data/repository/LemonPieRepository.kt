@@ -15,6 +15,7 @@ import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.SetWithExercise
 import com.example.lemonpieapp.data.entities.UnitSystem
+import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.entities.WorkoutSession
 import com.example.lemonpieapp.domain.PlannedExercise
 import com.example.lemonpieapp.domain.Squeeze
@@ -129,7 +130,7 @@ class LemonPieRepository @Inject constructor(
                 val plates = types.filter { it.loadType == LoadType.PLATES }.flatMap { byType[it.id].orEmpty() }
                 types.filter { it.loadType != LoadType.BODYWEIGHT }.associate { type ->
                     type.id to availableWeights(type.loadType, byType[type.id].orEmpty(), plates)
-                        .ifEmpty { genericWeights(gym?.unitSystem ?: UnitSystem.KG) }
+                        .ifEmpty { genericWeights(if (gym?.unitSystem == UnitSystem.LB) WeightUnit.LB else WeightUnit.KG) }
                 }
             }
         }

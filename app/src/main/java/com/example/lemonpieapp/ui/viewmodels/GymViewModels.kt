@@ -66,7 +66,7 @@ class GymViewModel @Inject constructor(
         repository.equipmentTypes,
         repository.exercises
     ) { gyms, inventory, types, exercises ->
-        val weights = inventory.sortedBy { Weight(it.weightValue, it.unit).kg }.groupBy { it.equipmentTypeId }
+        val weights = inventory.sortedBy { Weight(it.weightValue, it.unit).load }.groupBy { it.equipmentTypeId }
         gyms.find { it.id == gymId }?.let { gym ->
             GymState(gym, types.filter { it.loadType != LoadType.BODYWEIGHT }.map { type ->
                 Equipment(type, weights[type.id].orEmpty(), exercises.filter { it.equipmentTypeId == type.id }.map { it.name })

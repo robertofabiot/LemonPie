@@ -73,7 +73,7 @@ class SetViewModel @Inject constructor(private val repository: LemonPieRepositor
         viewModelScope.launch {
             val (record, exercise) = repository.getSetWithExercise(setId) ?: return@launch
             // El peso anotado puede no existir en el gimnasio de ahora, y tiene que poder volverse a él.
-            val weights = (repository.getWeights(exercise.equipmentTypeId) + record.result.weight).distinct().sortedBy { it.kg }
+            val weights = (repository.getWeights(exercise.equipmentTypeId) + record.result.weight).distinct().sortedBy { it.load }
             _correction.value = SetCorrection(exercise, record, weights, isOnly = repository.getSetsWithExercise(record.sessionId).first().size == 1)
         }
     }

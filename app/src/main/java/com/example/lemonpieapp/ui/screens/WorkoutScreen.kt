@@ -194,7 +194,7 @@ private fun ExerciseTitle(set: WorkoutState.Training) {
 /** Por qué bajó el peso. Se va si se vuelve al de antes. */
 @Composable
 private fun FailedSetNote(set: WorkoutState.Training) {
-    val failed = set.failedSet?.takeIf { set.weight != null && set.weight.kg < it.weight.kg }
+    val failed = set.failedSet?.takeIf { set.weight != null && set.weight.load < it.weight.load }
     val shown = rememberLast(failed)
     AnimatedVisibility(
         failed != null,

@@ -44,16 +44,16 @@ object Squeeze {
         // Si el peso cambió a mitad de la sesión, solo cuentan las series con el peso inicial.
         // La primera vez es al revés: se estaba buscando el peso, y el bueno es el último.
         val current = (if (wasFirstTime) lastSets.last() else lastSets.first()).weight
-        val sets = lastSets.filter { abs(it.weight.kg - current.kg) < EPSILON }
+        val sets = lastSets.filter { abs(it.weight.load - current.load) < EPSILON }
         val hadMargin = sets.any { it.rir > 0 }
         // Se compara la suma en lugar del promedio para no depender de decimales.
         val missingReps = targetReps * sets.size - sets.sumOf { it.reps }
 
         return when {
             missingReps <= 0 ->
-                available.atLeast(current.kg * if (hadMargin) INCREASE_WITH_MARGIN else INCREASE_AT_LIMIT)
-            missingReps <= TOLERATED_MISSING_REPS * sets.size || hadMargin -> available.closestTo(current.kg)
-            else -> available.atMost(current.kg * DECREASE)
+                available.atLeast(current.load * if (hadMargin) INCREASE_WITH_MARGIN else INCREASE_AT_LIMIT)
+            missingReps <= TOLERATED_MISSING_REPS * sets.size || hadMargin -> available.closestTo(current.load)
+            else -> available.atMost(current.load * DECREASE)
         }
     }
 
@@ -63,7 +63,7 @@ object Squeeze {
     /** Peso para la siguiente serie de la misma sesión: solo baja después de una serie fallida. */
     fun nextSetWeight(lastSet: SetResult, targetReps: Int, available: List<Weight>): Weight {
         if (!isFailedSet(lastSet.reps, targetReps)) return lastSet.weight
-        return available.lastOrNull { it.kg <= lastSet.weight.kg - SMALLEST_STEP_KG + EPSILON } ?: lastSet.weight
+        return available.lastOrNull { it.load <= lastSet.weight.load - SMALLEST_STEP_KG + EPSILON } ?: lastSet.weight
     }
 
     /** Objetivo para la próxima sesión de un ejercicio sin peso, o null si no hay historial. */
@@ -73,10 +73,10 @@ object Squeeze {
         else -> targetReps
     }
 
-    private fun List<Weight>.atLeast(kg: Double) = firstOrNull { it.kg >= kg - EPSILON } ?: last()
+    private fun List<Weight>.atLeast(kg: Double) = firstOrNull { it.load >= kg - EPSILON } ?: last()
 
-    private fun List<Weight>.atMost(kg: Double) = lastOrNull { it.kg <= kg + EPSILON } ?: first()
+    private fun List<Weight>.atMost(kg: Double) = lastOrNull { it.load <= kg + EPSILON } ?: first()
 
     /** En un empate gana el menor, porque la lista va de menor a mayor. */
-    private fun List<Weight>.closestTo(kg: Double) = minBy { abs(it.kg - kg) }
+    private fun List<Weight>.closestTo(kg: Double) = minBy { abs(it.load - kg) }
 }
