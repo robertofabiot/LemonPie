@@ -192,6 +192,23 @@ class DatabaseTest {
         assertEquals(1, db.workoutDao().getSetsForExerciseInSession(sessionId, exerciseId = 1).size)
     }
 
+    @Test
+    fun `un equipo en uso no se borra, y uno del historial se archiva`() = runBlocking {
+        suspend fun types() = repository.equipmentTypes.first().map { it.name }
+        repository.removeEquipmentType(1)
+        assertTrue("Barra" in types())
+
+        registerSet(repository.createWorkoutSession(routineId = 1), exerciseId = 3)
+        repository.removeExercise(3)
+        repository.removeEquipmentType(4)
+        repository.removeEquipmentType(5)
+        assertEquals(listOf("Barra", "Discos", "Mancuernas", "Peso corporal"), types())
+        assertEquals(listOf(true), db.backupDao().equipmentTypes().filter { it.id in 4..5 }.map { it.isArchived })
+        assertTrue(repository.getInventoryForProfile(1).first().none { it.equipmentTypeId == 5 })
+        // Corregir una serie vieja sigue ofreciendo los pesos de ese equipo.
+        assertEquals(50.0, repository.getWeights(4).last().value, 0.0)
+    }
+
     // --- Pesos propuestos ---
 
     /** Una sesión con una serie de press de banca por cada peso, todas de 10 con objetivo 10. */

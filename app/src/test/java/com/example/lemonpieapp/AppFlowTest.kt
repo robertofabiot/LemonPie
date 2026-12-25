@@ -137,6 +137,25 @@ class AppFlowTest : AppTest() {
         tapLabel("Volver"); settle()
         assertEquals(listOf(1, 0), listOf(count("Barra olímpica"), count("Barra")))
         tap("Discos"); settle()
-        assertEquals(0, count("Pesos fijos"))
+        assertEquals(listOf(0, 0), listOf(count("Pesos fijos"), count("Borrar equipo")))
+    }
+
+    @Test
+    fun `un equipo se borra solo si ningun ejercicio lo usa`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Ajustes")
+        waitFor("Principal")
+        compose.mainClock.autoAdvance = false
+        tap("Principal"); settle()
+        tap("Barra"); settle()
+        tap("Borrar equipo"); settle()
+        assertEquals(1, count("Press de banca y Press militar se hacen con este equipo. Cámbialo ahí antes de borrarlo."))
+        tap("Entendido"); settle()
+        tapLabel("Volver"); settle()
+
+        tap("Mancuernas"); settle()
+        tap("Borrar equipo"); settle()
+        tap("Borrar"); settle()
+        assertEquals(listOf(1, 0), listOf(count("Barra"), count("Mancuernas")))
     }
 }

@@ -47,7 +47,7 @@ class BackupStore @Inject constructor(
     }
 
     /** Los valores que la app no podría haber guardado, y que la base sí aceptaría. */
-    private fun Backup.isValid() = version == AppDatabase.VERSION &&
+    private fun Backup.isValid() = version in 1..AppDatabase.VERSION &&
         gyms.count { it.isActive } <= 1 &&
         inventory.all { it.weightValue > 0 } &&
         routineExercises.all { it.targetSets > 0 && it.targetReps > 0 } &&

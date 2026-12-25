@@ -3,6 +3,7 @@ package com.example.lemonpieapp
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import com.example.lemonpieapp.data.AppDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,7 +42,7 @@ class BackupFlowTest : AppTest() {
         val request = tapAndChoose("Exportar datos", file)
         waitFor("Datos exportados.")
         assertEquals(Intent.ACTION_CREATE_DOCUMENT, request.action)
-        assertTrue(file.readText().run { startsWith("{\"version\":1") && endsWith("}") && contains("Press de banca") })
+        assertTrue(file.readText().run { startsWith("{\"version\":${AppDatabase.VERSION},") && endsWith("}") && contains("Press de banca") })
 
         tapAndChoose("Exportar datos", File(folder.root, "carpeta/que/no/existe.json"))
         waitFor("No se pudo guardar el archivo.")

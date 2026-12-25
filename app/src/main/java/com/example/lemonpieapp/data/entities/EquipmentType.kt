@@ -1,5 +1,6 @@
 package com.example.lemonpieapp.data.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
@@ -24,5 +25,7 @@ enum class LoadType {
 data class EquipmentType(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
-    val loadType: LoadType = LoadType.DIRECT
+    val loadType: LoadType = LoadType.DIRECT,
+    /** Borrado, pero todavía lo nombra algún ejercicio del historial. */
+    @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false
 )

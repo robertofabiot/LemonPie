@@ -266,7 +266,10 @@ fun NewEquipmentScreen(onBack: () -> Unit, viewModel: GymViewModel = hiltViewMod
 @Composable
 fun EquipmentScreen(equipmentTypeId: Int, onBack: () -> Unit, onAdd: () -> Unit, viewModel: GymViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
+    // Al borrarlo se sigue viendo mientras la pantalla se va.
+    val item = rememberLast(state?.equipment?.find { it.type.id == equipmentTypeId })
     var removed by remember { mutableStateOf<Inventory?>(null) }
+    var isDeleting by rememberSaveable { mutableStateOf(false) }
 
     Page(
         navigation = LemonIcons.Back,
@@ -284,10 +287,11 @@ fun EquipmentScreen(equipmentTypeId: Int, onBack: () -> Unit, onAdd: () -> Unit,
                     removed = null
                 })
             }
+            if (item != null && item.type.loadType != LoadType.PLATES) TextAction("Borrar equipo", { isDeleting = true }, color = SoftInk)
         }
     ) {
         val gym = state?.gym ?: return@Page
-        val (type, weights) = state?.equipment?.find { it.type.id == equipmentTypeId } ?: return@Page
+        val (type, weights) = item ?: return@Page
         TitleField(type.id, type.name, { viewModel.renameEquipment(type.id, it) }, "Nombre del equipo", equipmentKey(type.id))
         LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f), contentPadding = PaddingValues(top = 14.dp, bottom = PageFade)) {
             item("carga", span = { GridItemSpan(maxLineSpan) }) {
@@ -309,6 +313,25 @@ fun EquipmentScreen(equipmentTypeId: Int, onBack: () -> Unit, onAdd: () -> Unit,
             }
         }
     }
+    if (isDeleting && item != null) {
+        val canDelete = item.usedBy.isEmpty()
+        Confirm(
+            question = if (canDelete) "¿Borrar ${item.type.name}?" else "${item.type.name} está en uso",
+            detail = if (canDelete) "También se borran sus pesos en todos tus gimnasios. Tus entrenamientos se conservan." else inUse(item.usedBy),
+            onConfirm = if (canDelete) ({ viewModel.deleteEquipment(equipmentTypeId, onBack) }) else null,
+            onDismiss = { isDeleting = false }
+        )
+    }
+}
+
+/** "Press de banca y Press militar se hacen con este equipo. Cámbialo ahí antes de borrarlo." */
+private fun inUse(exercises: List<String>): String {
+    val names = when (exercises.size) {
+        1 -> "${exercises.single()} se hace"
+        2 -> "${exercises[0]} y ${exercises[1]} se hacen"
+        else -> "${exercises[0]}, ${exercises[1]} y ${exercises.size - 2} más se hacen"
+    }
+    return "$names con este equipo. Cámbialo ahí antes de borrarlo."
 }
 
 @Composable

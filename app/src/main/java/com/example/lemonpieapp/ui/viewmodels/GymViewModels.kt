@@ -41,8 +41,12 @@ class SettingsViewModel @Inject constructor(
     }
 }
 
-/** Un equipo y los pesos que hay de él en el gimnasio, de menor a mayor. */
-data class Equipment(val type: EquipmentType, val weights: List<Inventory>)
+/**
+ * Un equipo y los pesos que hay de él en el gimnasio, de menor a mayor.
+ *
+ * @param usedBy los ejercicios que se hacen con él. Mientras haya alguno, no se puede borrar.
+ */
+data class Equipment(val type: EquipmentType, val weights: List<Inventory>, val usedBy: List<String>)
 
 data class GymState(val gym: GymProfile, val equipment: List<Equipment>)
 
@@ -59,11 +63,14 @@ class GymViewModel @Inject constructor(
     val state: StateFlow<GymState?> = combine(
         repository.getAllGymProfiles(),
         repository.getInventoryForProfile(gymId),
-        repository.equipmentTypes
-    ) { gyms, inventory, types ->
+        repository.equipmentTypes,
+        repository.exercises
+    ) { gyms, inventory, types, exercises ->
         val weights = inventory.sortedBy { Weight(it.weightValue, it.unit).kg }.groupBy { it.equipmentTypeId }
         gyms.find { it.id == gymId }?.let { gym ->
-            GymState(gym, types.filter { it.loadType != LoadType.BODYWEIGHT }.map { Equipment(it, weights[it.id].orEmpty()) })
+            GymState(gym, types.filter { it.loadType != LoadType.BODYWEIGHT }.map { type ->
+                Equipment(type, weights[type.id].orEmpty(), exercises.filter { it.equipmentTypeId == type.id }.map { it.name })
+            })
         }
     }.asState(viewModelScope, null)
 
@@ -124,5 +131,12 @@ class GymViewModel @Inject constructor(
 
     fun setLoadType(equipmentTypeId: Int, loadType: LoadType) {
         viewModelScope.launch { repository.setLoadType(equipmentTypeId, loadType) }
+    }
+
+    fun deleteEquipment(equipmentTypeId: Int, onDone: () -> Unit) {
+        viewModelScope.launch {
+            repository.removeEquipmentType(equipmentTypeId)
+            onDone()
+        }
     }
 }

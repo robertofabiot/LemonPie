@@ -237,7 +237,7 @@ class LemonPieRepository @Inject constructor(
     }
 
     // --- Categorías de equipo ---
-    val equipmentTypes: Flow<List<EquipmentType>> = routineDao.getAllEquipmentTypes()
+    val equipmentTypes: Flow<List<EquipmentType>> = routineDao.getActiveEquipmentTypes()
 
     suspend fun addEquipmentType(name: String, loadType: LoadType) {
         routineDao.insertEquipmentType(EquipmentType(name = name, loadType = loadType))
@@ -250,6 +250,9 @@ class LemonPieRepository @Inject constructor(
     suspend fun setLoadType(equipmentTypeId: Int, loadType: LoadType) {
         routineDao.setLoadType(equipmentTypeId, loadType)
     }
+
+    /** Lo borra con sus pesos, salvo que se use en algún ejercicio. */
+    suspend fun removeEquipmentType(equipmentTypeId: Int) = routineDao.removeEquipmentType(equipmentTypeId)
 
     private companion object {
         const val DEFAULT_SETS = 3
