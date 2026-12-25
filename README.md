@@ -40,7 +40,7 @@ Al terminar cada serie anotas las repeticiones y cuántas te quedaban en reserva
 | Te faltaron 1 o 2 repeticiones | Mantiene el peso |
 | Te faltaron más de 2, al límite | Baja un 10 % |
 
-Después lo lleva a un peso real. Si hiciste 8 de 8 con mancuernas de 20 kg, no te pide 20,5 kg: te pide las de 22,5 kg. Funciona igual para cualquier ejercicio que agregues, con barra, mancuernas, polea o máquina, y con pesos en kilos y libras a la vez.
+Después lo lleva a un peso real. Si hiciste 8 de 8 con mancuernas de 20 kg, no te pide 20,5 kg: te pide las de 22,5 kg. Funciona igual para cualquier ejercicio que agregues, con barra, mancuernas, polea o máquina, y con pesos en kilos y libras a la vez. Si una polea no tiene números, cuentas placas.
 
 La primera vez que haces un ejercicio, el peso lo eliges tú. Los que se hacen sin peso, como las dominadas, progresan en repeticiones.
 

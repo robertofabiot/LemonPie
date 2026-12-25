@@ -33,10 +33,11 @@ erDiagram
 | `id` | Int (PK) | |
 | `name` | String | Por ejemplo, "Mancuernas". |
 | `loadType` | Ver abajo | Cómo se arma el peso. |
+| `isArchived` | Boolean | Borrado, pero con ejercicios en el historial. |
 
 | `loadType` | Significado |
 |---|---|
-| `DIRECT` | El peso se elige de la lista: mancuernas, poleas, máquinas. |
+| `DIRECT` | El peso se elige de la lista: mancuernas, poleas, máquinas. También los que se cuentan por placas. |
 | `PLATE_LOADED` | Barra más discos iguales a cada lado. |
 | `PLATES` | Los discos que se cargan en la barra. |
 | `BODYWEIGHT` | Sin peso ni inventario. |
@@ -45,13 +46,15 @@ erDiagram
 
 Los pesos que existen en cada gimnasio. No guarda cantidades: se asume que hay discos suficientes. La combinación de gimnasio, equipo, peso y unidad no se repite.
 
+Un equipo sin números tiene una sola fila con unidad `STACK`, y `weightValue` es cuántas placas tiene. Como está en el inventario, la misma polea puede tener números en un gimnasio y placas en otro. Los pesos marcados que tenía no se borran: vuelven si deja de contarse por placas.
+
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `id` | Int (PK) | |
 | `gymProfileId` | Int (FK) | Se borra junto con el gimnasio. |
 | `equipmentTypeId` | Int (FK) | |
 | `weightValue` | Double | Por ejemplo, `22.5`. |
-| `unit` | `KG`, `LB` | |
+| `unit` | `KG`, `LB`, `STACK` | |
 
 ### `exercises`
 
@@ -106,8 +109,8 @@ Cada serie apunta al ejercicio y copia el objetivo de ese momento, así que edit
 | `exerciseId` | Int (FK) | |
 | `setNumber` | Int | |
 | `targetReps` | Int | Objetivo al momento de hacerla. |
-| `weightUsed` | Double | Total con barra, el de una con mancuernas y 0 sin peso. |
-| `unit` | `KG`, `LB` | |
+| `weightUsed` | Double | Total con barra, el de una con mancuernas, cuántas placas o 0 sin peso. |
+| `unit` | `KG`, `LB`, `STACK` | |
 | `repsCompleted` | Int | |
 | `rir` | Int | 0, 1, 2 o 3, donde 3 significa 3 o más. |
 
@@ -115,7 +118,7 @@ Cada serie apunta al ejercicio y copia el objetivo de ese momento, así que edit
 
 Exportar escribe un JSON con las ocho tablas, el tiempo de descanso, la fecha y la versión de la base (`Backup`). Importar sigue tres pasos:
 
-1. **Leer.** Se descarta lo que no tenga ese formato, sea de otra versión o traiga valores imposibles.
+1. **Leer.** Se descarta lo que no tenga ese formato, sea de una versión más nueva o traiga valores imposibles.
 2. **Probar.** Se carga en una base vacía en memoria, que rechaza relaciones rotas, como una serie de un ejercicio que no está.
 3. **Reemplazar.** Se borra e inserta todo en una sola transacción, con los mismos ids. Si algo falla, los datos quedan como estaban.
 
@@ -123,8 +126,13 @@ Aparte, la copia automática de Android incluye la base y las preferencias. Solo
 
 ## Reglas
 
-- **El historial no se pierde.** Una rutina o un ejercicio con series registradas no se borra: se archiva. Un ejercicio borrado o archivado también sale de las rutinas.
+- **El historial no se pierde.** Una rutina o un ejercicio con series registradas no se borra: se archiva. Un ejercicio borrado o archivado también sale de las rutinas. Un equipo no se puede borrar mientras lo use algún ejercicio, y se archiva si solo lo usan los archivados.
 - **Corregir una serie alcanza.** El próximo peso se calcula siempre desde las series, así que no hay nada más que actualizar. La excepción es el objetivo de un ejercicio sin peso, que está en `routine_exercises` y se corrige en la misma transacción.
 - **Lo que no está acá.** El tiempo de descanso y si ya se pidió permiso para avisos se guardan en las preferencias de la app (`Settings`).
 - **Datos iniciales.** `DatabaseSeed` los inserta en la misma transacción que crea las tablas.
-- **Cambios de esquema.** Todo cambio sube la versión, lleva su migración y tiene que seguir leyendo los respaldos de versiones anteriores. Los esquemas exportados están en `app/schemas`. Si falta una migración, la app falla al abrir en lugar de borrar los datos.
+- **Cambios de esquema.** Todo cambio sube la versión, lleva su migración y tiene que seguir leyendo los respaldos de versiones anteriores. Los esquemas exportados están en `app/schemas`. Si falta una migración, la app falla al abrir en lugar de borrar los datos. `MigrationTest` abre con la versión de ahora una base creada con cada una de las anteriores.
+
+| Versión | Cambio |
+|---|---|
+| 1 | La de la 1.0 beta. |
+| 2 | `equipment_types.isArchived`. |
