@@ -243,6 +243,14 @@ class LemonPieRepository @Inject constructor(
         routineDao.insertEquipmentType(EquipmentType(name = name, loadType = loadType))
     }
 
+    suspend fun renameEquipmentType(equipmentTypeId: Int, name: String) {
+        routineDao.renameEquipmentType(equipmentTypeId, name)
+    }
+
+    suspend fun setLoadType(equipmentTypeId: Int, loadType: LoadType) {
+        routineDao.setLoadType(equipmentTypeId, loadType)
+    }
+
     private companion object {
         const val DEFAULT_SETS = 3
         const val DEFAULT_REPS = 10

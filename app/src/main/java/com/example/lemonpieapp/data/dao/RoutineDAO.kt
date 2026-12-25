@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.example.lemonpieapp.data.entities.EquipmentType
 import com.example.lemonpieapp.data.entities.Exercise
+import com.example.lemonpieapp.data.entities.LoadType
 import com.example.lemonpieapp.data.entities.Routine
 import com.example.lemonpieapp.data.entities.RoutineExercise
 import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
@@ -29,6 +30,12 @@ interface RoutineDao {
 
     @Query("SELECT * FROM equipment_types")
     fun getAllEquipmentTypes(): Flow<List<EquipmentType>>
+
+    @Query("UPDATE equipment_types SET name = :name WHERE id = :equipmentTypeId")
+    suspend fun renameEquipmentType(equipmentTypeId: Int, name: String): Int
+
+    @Query("UPDATE equipment_types SET loadType = :loadType WHERE id = :equipmentTypeId")
+    suspend fun setLoadType(equipmentTypeId: Int, loadType: LoadType): Int
 
     @Query("SELECT * FROM routines WHERE isArchived = 0")
     fun getActiveRoutines(): Flow<List<Routine>>

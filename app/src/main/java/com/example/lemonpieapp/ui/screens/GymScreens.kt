@@ -11,6 +11,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -47,8 +49,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.lemonpieapp.data.Backup
 import com.example.lemonpieapp.data.entities.Inventory
+import com.example.lemonpieapp.data.entities.LoadType
 import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
+import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.ui.backupName
 import com.example.lemonpieapp.ui.components.Choice
 import com.example.lemonpieapp.ui.components.Confirm
@@ -63,12 +67,10 @@ import com.example.lemonpieapp.ui.components.SmallStepper
 import com.example.lemonpieapp.ui.components.SoftText
 import com.example.lemonpieapp.ui.components.TabTitle
 import com.example.lemonpieapp.ui.components.TextAction
-import com.example.lemonpieapp.ui.components.Title
 import com.example.lemonpieapp.ui.components.TitleField
 import com.example.lemonpieapp.ui.components.UndoNotice
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.components.rememberLast
-import com.example.lemonpieapp.ui.components.sharedName
 import com.example.lemonpieapp.ui.formatClock
 import com.example.lemonpieapp.ui.formatDate
 import com.example.lemonpieapp.ui.formatWeight
@@ -77,6 +79,7 @@ import com.example.lemonpieapp.ui.theme.Motion
 import com.example.lemonpieapp.ui.theme.SoftInk
 import com.example.lemonpieapp.ui.viewmodels.BackupViewModel
 import com.example.lemonpieapp.ui.viewmodels.Equipment
+import com.example.lemonpieapp.ui.viewmodels.GymState
 import com.example.lemonpieapp.ui.viewmodels.GymViewModel
 import com.example.lemonpieapp.ui.viewmodels.SettingsViewModel
 
@@ -228,60 +231,77 @@ private fun Equipment.range(units: UnitSystem): String {
 
 private fun WeightUnit.isObviousIn(units: UnitSystem) = name == units.name
 
+private val LoadOptions = listOf(LoadType.DIRECT to "Pesos fijos", LoadType.PLATE_LOADED to "Con discos")
+
+/** Qué números van en cada equipo, que es donde es fácil confundirse. */
+private fun describe(loadType: LoadType, plates: String): String = when (loadType) {
+    LoadType.PLATE_LOADED -> "Aquí va lo que pesa sin discos. La app le suma los de $plates, iguales a cada lado."
+    LoadType.PLATES -> "Van de a dos, uno a cada lado de la barra: con una de 20 y discos de 10, levantas 40."
+    else -> "Cada peso ya viene armado, como en las mancuernas."
+}
+
+/** Cómo se llama en la app la lista de discos. */
+private fun GymState?.platesName() = this?.equipment?.find { it.type.loadType == LoadType.PLATES }?.type?.name ?: "Discos"
+
 @Composable
 fun NewEquipmentScreen(onBack: () -> Unit, viewModel: GymViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsState()
     var name by rememberSaveable { mutableStateOf("") }
-    var usesPlates by rememberSaveable { mutableStateOf(false) }
+    var loadType by rememberSaveable { mutableStateOf(LoadType.DIRECT) }
     PromptPage(
         value = name,
         onValueChange = { name = it },
         placeholder = "Nombre",
         confirm = "Agregar equipo",
         isValid = name.isNotBlank(),
-        onConfirm = { viewModel.addEquipment(name, usesPlates, onBack) },
+        onConfirm = { viewModel.addEquipment(name, loadType, onBack) },
         onBack = onBack
     ) {
-        Choice(listOf(false to "Pesos fijos", true to "Con discos"), usesPlates, { usesPlates = it }, Modifier.padding(top = 20.dp))
-        SoftText(
-            if (usesPlates) "Se carga con los discos del gimnasio, como una barra." else "Cada peso ya viene armado, como en las mancuernas.",
-            Modifier.padding(top = 16.dp)
-        )
+        Choice(LoadOptions, loadType, { loadType = it }, Modifier.padding(top = 20.dp))
+        SoftText(describe(loadType, state.platesName()), Modifier.padding(top = 16.dp))
     }
 }
 
+/** Un equipo y los pesos que hay de él en el gimnasio. No hay botón de guardar: cada cambio se guarda al hacerlo. */
 @Composable
-fun WeightsScreen(equipmentTypeId: Int, onBack: () -> Unit, onAdd: () -> Unit, viewModel: GymViewModel = hiltViewModel()) {
+fun EquipmentScreen(equipmentTypeId: Int, onBack: () -> Unit, onAdd: () -> Unit, viewModel: GymViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
     var removed by remember { mutableStateOf<Inventory?>(null) }
 
     Page(
         navigation = LemonIcons.Back,
         onNavigation = onBack,
-        action = { IconAction(LemonIcons.Plus, "Agregar peso", onAdd, Modifier.offset(x = 11.dp)) }
-    ) {
-        val gym = state?.gym ?: return@Page
-        val item = state?.equipment?.find { it.type.id == equipmentTypeId } ?: return@Page
-        Title(item.type.name, Modifier.padding(top = 12.dp).sharedName(equipmentKey(equipmentTypeId)))
-        AnimatedContent(
-            removed,
-            Modifier.fillMaxWidth().padding(top = 4.dp),
-            transitionSpec = { fadeIn(Motion.page()) togetherWith fadeOut(Motion.quick()) },
-            label = "aviso"
-        ) { last ->
-            if (last == null) {
-                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    SoftText(if (item.weights.isEmpty()) "Toca + para agregar los pesos que hay." else "Toca un peso para quitarlo.")
-                }
-            } else {
-                UndoNotice("Quitaste ${formatWeight(last.weightValue)} ${last.unit.label}.", {
+        action = { IconAction(LemonIcons.Plus, "Agregar peso", onAdd, Modifier.offset(x = 11.dp)) },
+        bottom = {
+            val last = rememberLast(removed)
+            AnimatedVisibility(
+                removed != null,
+                enter = expandVertically(Motion.settle()) + fadeIn(Motion.page()),
+                exit = shrinkVertically(Motion.settle()) + fadeOut(Motion.quick())
+            ) {
+                if (last != null) UndoNotice("Quitaste ${formatWeight(Weight(last.weightValue, last.unit))}.", {
                     removed?.let { viewModel.addWeight(it.equipmentTypeId, it.weightValue, it.unit) }
                     removed = null
                 })
             }
         }
-        LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f), contentPadding = PaddingValues(top = 16.dp, bottom = PageFade)) {
+    ) {
+        val gym = state?.gym ?: return@Page
+        val (type, weights) = state?.equipment?.find { it.type.id == equipmentTypeId } ?: return@Page
+        TitleField(type.id, type.name, { viewModel.renameEquipment(type.id, it) }, "Nombre del equipo", equipmentKey(type.id))
+        LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f), contentPadding = PaddingValues(top = 14.dp, bottom = PageFade)) {
+            item("carga", span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(bottom = 12.dp)) {
+                    // Los discos no se cambian: son los que se suman a todo lo demás.
+                    if (type.loadType != LoadType.PLATES) {
+                        Choice(LoadOptions, type.loadType, { viewModel.setLoadType(type.id, it) }, Modifier.padding(bottom = 12.dp))
+                    }
+                    val hint = if (weights.isEmpty()) "Toca + para agregar los que hay." else "Toca un peso para quitarlo."
+                    SoftText("${describe(type.loadType, state.platesName())} $hint")
+                }
+            }
             // La clave es el peso, y no su id, para que al deshacer vuelva a su lugar.
-            items(item.weights, key = { "${it.weightValue}${it.unit}" }) { weight ->
+            items(weights, key = { "${it.weightValue}${it.unit}" }) { weight ->
                 WeightCell(weight, showUnit = !weight.unit.isObviousIn(gym.unitSystem), Modifier.animateItem()) {
                     viewModel.removeWeight(weight)
                     removed = weight

@@ -68,10 +68,12 @@ class GymViewModel @Inject constructor(
     }.asState(viewModelScope, null)
 
     private val editedName = MutableStateFlow<String?>(null)
+    private val editedEquipment = MutableStateFlow<Pair<Int, String>?>(null)
 
     init {
         // Guarda los cambios de a uno y en orden, aunque se escriba rápido.
         viewModelScope.launch { editedName.filterNotNull().collect { repository.renameGymProfile(gymId, it) } }
+        viewModelScope.launch { editedEquipment.filterNotNull().collect { (id, name) -> repository.renameEquipmentType(id, name) } }
     }
 
     fun rename(name: String) {
@@ -107,11 +109,20 @@ class GymViewModel @Inject constructor(
         viewModelScope.launch { repository.deleteInventory(weight) }
     }
 
-    fun addEquipment(name: String, usesPlates: Boolean, onDone: () -> Unit) {
-        val loadType = if (usesPlates) LoadType.PLATE_LOADED else LoadType.DIRECT
+    // --- Equipo. Es el mismo en todos los gimnasios: lo que cambia en cada uno son los pesos. ---
+
+    fun addEquipment(name: String, loadType: LoadType, onDone: () -> Unit) {
         viewModelScope.launch {
             repository.addEquipmentType(name.trim(), loadType)
             onDone()
         }
+    }
+
+    fun renameEquipment(equipmentTypeId: Int, name: String) {
+        if (name.isNotBlank()) editedEquipment.value = equipmentTypeId to name.trim()
+    }
+
+    fun setLoadType(equipmentTypeId: Int, loadType: LoadType) {
+        viewModelScope.launch { repository.setLoadType(equipmentTypeId, loadType) }
     }
 }

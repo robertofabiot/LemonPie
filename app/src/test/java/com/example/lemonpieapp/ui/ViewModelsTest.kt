@@ -138,11 +138,22 @@ class ViewModelsTest {
         viewModel.rename("Casa ")
         viewModel.rename("")
         viewModel.setUnits(UnitSystem.LB)
-        viewModel.addEquipment(" Hammer ", usesPlates = true) {}
+        viewModel.addEquipment(" Hammer ", LoadType.PLATE_LOADED) {}
 
         val state = viewModel.state.await { state -> state.gym.unitSystem == UnitSystem.LB && state.equipment.any { it.type.name == "Hammer" } }
         assertEquals("Casa", state.gym.name)
         assertEquals(LoadType.PLATE_LOADED, state.equipment.single { it.type.name == "Hammer" }.type.loadType)
+    }
+
+    @Test
+    fun `un equipo cambia de nombre y de carga, y un nombre vacio no se guarda`() = runBlocking {
+        val viewModel = gymViewModel(1)
+        viewModel.renameEquipment(5, "Prensa ")
+        viewModel.renameEquipment(5, " ")
+        viewModel.setLoadType(5, LoadType.PLATE_LOADED)
+
+        val state = viewModel.state.await { state -> state.equipment.any { it.type.name == "Prensa" && it.type.loadType == LoadType.PLATE_LOADED } }
+        assertEquals(10, state.equipment.single { it.type.id == 5 }.weights.size)
     }
 
     // --- Hoy ---
