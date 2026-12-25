@@ -9,6 +9,8 @@ import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.repository.LemonPieRepository
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.domain.WeightBlock
+import com.example.lemonpieapp.domain.areComparableTo
+import com.example.lemonpieapp.domain.genericWeights
 import com.example.lemonpieapp.domain.result
 import com.example.lemonpieapp.domain.step
 import com.example.lemonpieapp.domain.weightBlocks
@@ -72,8 +74,11 @@ class SetViewModel @Inject constructor(private val repository: LemonPieRepositor
     init {
         viewModelScope.launch {
             val (record, exercise) = repository.getSetWithExercise(setId) ?: return@launch
+            val done = record.result.weight
+            // Si se midió distinto que ahora, en placas o en kilos, se corrige en lo que se anotó.
+            val available = repository.getWeights(exercise.equipmentTypeId).let { if (it.areComparableTo(done)) it else genericWeights(done.unit) }
             // El peso anotado puede no existir en el gimnasio de ahora, y tiene que poder volverse a él.
-            val weights = (repository.getWeights(exercise.equipmentTypeId) + record.result.weight).distinct().sortedBy { it.kg }
+            val weights = (available + done).distinct().sortedBy { it.load }
             _correction.value = SetCorrection(exercise, record, weights, isOnly = repository.getSetsWithExercise(record.sessionId).first().size == 1)
         }
     }

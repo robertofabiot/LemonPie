@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.rest.RestNotice
 import com.example.lemonpieapp.ui.components.LemonButton
@@ -160,7 +161,8 @@ private fun FirstWeight(set: WorkoutState.Training, onChoose: (Weight) -> Unit) 
         val numberHeight = numberHeight(maxHeight)
         Column(Modifier.fillMaxSize().padding(bottom = 24.dp)) {
             ExerciseTitle(set)
-            SoftText("Primera vez: elige con qué peso empezar.", Modifier.padding(top = 8.dp))
+            val what = if (chosen.unit == WeightUnit.STACK) "con cuántas placas" else "con qué peso"
+            SoftText("Primera vez: elige $what empezar.", Modifier.padding(top = 8.dp))
             WeightWheel(set.weights, { chosen = it }, numberHeight, Modifier.weight(1f).fillMaxWidth(), weightKey(set))
             LemonButton("Empezar con ${formatWeight(chosen)}", { onChoose(chosen) })
         }
@@ -194,7 +196,7 @@ private fun ExerciseTitle(set: WorkoutState.Training) {
 /** Por qué bajó el peso. Se va si se vuelve al de antes. */
 @Composable
 private fun FailedSetNote(set: WorkoutState.Training) {
-    val failed = set.failedSet?.takeIf { set.weight != null && set.weight.kg < it.weight.kg }
+    val failed = set.failedSet?.takeIf { set.weight != null && set.weight.load < it.weight.load }
     val shown = rememberLast(failed)
     AnimatedVisibility(
         failed != null,

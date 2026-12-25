@@ -48,9 +48,9 @@ class AvailableWeightsTest {
     @Test
     fun `las combinaciones llegan hasta 500 kg`() {
         val weights = bar(kg(20.0), kg(1.25, 2.5, 5.0, 10.0, 15.0, 20.0, 25.0))
-        assertEquals(500.0, weights.last().kg, 0.0)
+        assertEquals(500.0, weights.last().load, 0.0)
         assertEquals(193, weights.size)
-        assertTrue(bar(lb(45.0), lb(2.5)).last().kg <= 500.0)
+        assertTrue(bar(lb(45.0), lb(2.5)).last().load <= 500.0)
     }
 
     @Test
@@ -67,5 +67,15 @@ class AvailableWeightsTest {
         // 30 lb son 13,6 kg: no está en la lista, así que va al vecino de cada lado.
         assertEquals(Weight(20.0, WeightUnit.KG), weights.step(Weight(30.0, WeightUnit.LB), up = true))
         assertEquals(Weight(12.5, WeightUnit.KG), weights.step(Weight(30.0, WeightUnit.LB), up = false))
+    }
+
+    @Test
+    fun `un equipo sin numeros ofrece de una placa a todas, aunque tenga pesos guardados`() {
+        val stack = Weight(4.0, WeightUnit.STACK)
+        val weights = availableWeights(LoadType.DIRECT, kg(5.0, 10.0) + stack, emptyList())
+        assertEquals(listOf(1.0, 2.0, 3.0, 4.0), weights.map { it.value })
+        assertTrue(weights.all { it.unit == WeightUnit.STACK })
+        // En una barra, las placas no pintan nada.
+        assertEquals(kg(20.0), availableWeights(LoadType.PLATE_LOADED, kg(20.0) + stack, emptyList()))
     }
 }

@@ -67,6 +67,7 @@ class BackupStoreTest {
         }
         repository.removeRoutine(repository.routines.first().single { it.id == 2 })
         repository.removeExercise(dips)
+        repository.countStack(home.id, 4)
         repository.setActiveProfile(home.id)
         repository.deleteGymProfile(principal)
         settings.setRest(150)
@@ -103,17 +104,34 @@ class BackupStoreTest {
         val wrong = listOf(
             "", "hola", "{}", "[]",
             file.dropLast(20),
-            file.replace("\"version\":1", "\"version\":2"),
+            file.replace("\"version\":${AppDatabase.VERSION}", "\"version\":${AppDatabase.VERSION + 1}"),
             file.replace("\"createdAt\":5", "\"createdAt\":\"ayer\""),
             // Un tipo de carga que no existe, un ejercicio de un equipo que no está y un valor imposible.
             file.replaceFirst("PLATE_LOADED", "NUBE"),
             file.replaceFirst("\"equipmentTypeId\":4", "\"equipmentTypeId\":99"),
-            file.replaceFirst("\"targetSets\":4", "\"targetSets\":0")
+            file.replaceFirst("\"targetSets\":4", "\"targetSets\":0"),
+            // Una polea de mil millones de placas.
+            file.replaceFirst("\"weightValue\":50.0,\"unit\":\"KG\"", "\"weightValue\":1.0E9,\"unit\":\"STACK\"")
         )
         wrong.forEach { text ->
             assertTrue(text != file)
             assertNull(text.take(60), database.readBackup(text))
         }
+        assertEquals(before, database.content())
+    }
+
+    @Test
+    fun `un respaldo de la primera version se sigue pudiendo importar`() = runBlocking {
+        val database = install()
+        val before = database.content()
+        val old = database.export()
+            .replace("\"version\":${AppDatabase.VERSION}", "\"version\":1")
+            .replace(Regex("(\"loadType\":\"[A-Z_]+\"),\"isArchived\":false"), "$1")
+        assertTrue(old.substringBefore("\"gyms\"").contains("\"loadType\"") && !old.substringBefore("\"gyms\"").contains("isArchived"))
+
+        val backup = database.readBackup(old)
+        assertNotNull(backup)
+        store(database).restore(backup!!)
         assertEquals(before, database.content())
     }
 }

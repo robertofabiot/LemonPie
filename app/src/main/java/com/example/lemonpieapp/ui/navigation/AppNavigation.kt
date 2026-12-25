@@ -58,6 +58,7 @@ import com.example.lemonpieapp.ui.components.PageMargin
 import com.example.lemonpieapp.ui.components.TabBarHeight
 import com.example.lemonpieapp.ui.components.pressable
 import com.example.lemonpieapp.ui.screens.AddExerciseScreen
+import com.example.lemonpieapp.ui.screens.EquipmentScreen
 import com.example.lemonpieapp.ui.screens.ExerciseScreen
 import com.example.lemonpieapp.ui.screens.ExercisesScreen
 import com.example.lemonpieapp.ui.screens.GymScreen
@@ -73,7 +74,6 @@ import com.example.lemonpieapp.ui.screens.RoutineScreen
 import com.example.lemonpieapp.ui.screens.RoutinesScreen
 import com.example.lemonpieapp.ui.screens.SetScreen
 import com.example.lemonpieapp.ui.screens.SettingsScreen
-import com.example.lemonpieapp.ui.screens.WeightsScreen
 import com.example.lemonpieapp.ui.screens.WorkoutScreen
 import com.example.lemonpieapp.ui.theme.Ink
 import com.example.lemonpieapp.ui.theme.Motion
@@ -210,7 +210,7 @@ private fun NavGraphBuilder.destinations(controller: NavHostController) {
         NewEquipmentScreen(onBack = { entry.whenReady { controller.popBackStack() } })
     }
     page("gym/{gymId}/weights/{typeId}", "gymId", "typeId") { entry ->
-        WeightsScreen(
+        EquipmentScreen(
             entry.id("typeId"),
             onBack = { entry.whenReady { controller.popBackStack() } },
             onAdd = { entry.whenReady { controller.navigate("gym/${entry.id("gymId")}/weights/${entry.id("typeId")}/new") } }

@@ -72,14 +72,18 @@ interface WorkoutDao {
     /**
      * Las series de la última sesión de cada ejercicio de la rutina: la última hecha en esa rutina
      * o, si no hay ninguna, en cualquier otra. No cuenta [openSessionId], la que está en curso.
+     * Las placas no se comparan con kilos, así que si hay de las dos trae la última sesión de cada una.
      */
     @Query(
         """
-        SELECT s.*, s.sessionId = (SELECT MIN(sessionId) FROM set_records WHERE exerciseId = s.exerciseId) AS wasFirstTime
-        FROM routine_exercises re JOIN set_records s ON s.exerciseId = re.exerciseId
+        SELECT s.*, s.sessionId = (
+            SELECT MIN(sessionId) FROM set_records WHERE exerciseId = s.exerciseId AND (unit = 'STACK') = kind.isStack
+        ) AS wasFirstTime
+        FROM routine_exercises re JOIN (SELECT 0 AS isStack UNION ALL SELECT 1) kind
+        JOIN set_records s ON s.exerciseId = re.exerciseId AND (s.unit = 'STACK') = kind.isStack
         WHERE re.routineId = :routineId AND s.sessionId = (
             SELECT ws.id FROM workout_sessions ws JOIN set_records r ON r.sessionId = ws.id
-            WHERE r.exerciseId = re.exerciseId AND ws.id != :openSessionId
+            WHERE r.exerciseId = re.exerciseId AND (r.unit = 'STACK') = kind.isStack AND ws.id != :openSessionId
             ORDER BY ws.routineId = :routineId DESC, ws.id DESC LIMIT 1
         )
         ORDER BY s.setNumber

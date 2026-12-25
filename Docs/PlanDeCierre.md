@@ -79,6 +79,7 @@ Si el promedio cumple el objetivo, la próxima vez pide una repetición más. Si
 ### Inventario y datos
 
 - Varios gimnasios, con kg y lb. Se marca qué pesos existen, sin cantidades: se asume que hay discos suficientes.
+- Un equipo tiene pesos fijos, se carga con discos o se cuenta por placas, si no tiene números. Se le puede cambiar el nombre y el tipo, y borrarlo si ningún ejercicio lo usa.
 - Cada barra se carga con discos de su unidad. En gimnasios mixtos, dos pesos a menos de una libra cuentan como el mismo al bajar por una serie fallida.
 - Borrar una rutina o un ejercicio con historial lo archiva; los entrenamientos se conservan.
 
@@ -180,6 +181,7 @@ Una rutina no repite ejercicios, y varias pueden tener el mismo día. Borrar un 
 - [x] Dejar preparada la firma. La versión de prueba se instala como otra app, para no tocar los datos de la publicada.
 - [x] Crear la clave y publicar la 1.0 beta en GitHub Releases, con los pasos de [Publicar.md](Publicar.md).
 - [x] Modo oscuro, desde la 1.0 beta 2.
+- [x] Editar y borrar equipos, y contar por placas los que no tienen números.
 - [ ] Publicar la 1.0 después de la prueba en el teléfono, prevista para enero de 2027.
 
 ## Orden

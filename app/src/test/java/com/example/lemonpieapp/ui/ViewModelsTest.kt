@@ -22,6 +22,8 @@ import com.example.lemonpieapp.domain.WeekDay
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.domain.weekDayOf
 import com.example.lemonpieapp.rest.RestAlarm
+import com.example.lemonpieapp.ui.viewmodels.Equipment
+import com.example.lemonpieapp.ui.viewmodels.EquipmentKind
 import com.example.lemonpieapp.ui.viewmodels.ExerciseViewModel
 import com.example.lemonpieapp.ui.viewmodels.ExercisesViewModel
 import com.example.lemonpieapp.ui.viewmodels.GymState
@@ -138,11 +140,49 @@ class ViewModelsTest {
         viewModel.rename("Casa ")
         viewModel.rename("")
         viewModel.setUnits(UnitSystem.LB)
-        viewModel.addEquipment(" Hammer ", usesPlates = true) {}
+        viewModel.addEquipment(" Hammer ", EquipmentKind.WITH_PLATES) {}
 
         val state = viewModel.state.await { state -> state.gym.unitSystem == UnitSystem.LB && state.equipment.any { it.type.name == "Hammer" } }
         assertEquals("Casa", state.gym.name)
         assertEquals(LoadType.PLATE_LOADED, state.equipment.single { it.type.name == "Hammer" }.type.loadType)
+    }
+
+    @Test
+    fun `un equipo cambia de nombre y de carga, y un nombre vacio no se guarda`() = runBlocking {
+        val viewModel = gymViewModel(1)
+        viewModel.renameEquipment(5, "Prensa ")
+        viewModel.renameEquipment(5, " ")
+        viewModel.setKind(viewModel.state.await { true }.equipment.single { it.type.id == 5 }, EquipmentKind.WITH_PLATES)
+
+        val state = viewModel.state.await { state -> state.equipment.any { it.type.name == "Prensa" && it.type.loadType == LoadType.PLATE_LOADED } }
+        assertEquals(10, state.equipment.single { it.type.id == 5 }.weights.size)
+    }
+
+    @Test
+    fun `un equipo pasa a placas y al volver recupera sus pesos`() = runBlocking {
+        val viewModel = gymViewModel(1)
+        suspend fun pulley(condition: (Equipment) -> Boolean) =
+            viewModel.state.await { state -> state.equipment.any { it.type.id == 4 && condition(it) } }.equipment.single { it.type.id == 4 }
+
+        viewModel.setKind(pulley { true }, EquipmentKind.STACK)
+        repeat(3) { viewModel.changeStack(4, -1) }
+        val stack = pulley { it.stack == 12 }
+        assertEquals(EquipmentKind.STACK, stack.kind)
+
+        // Tocar otra vez la opción elegida no la reinicia.
+        viewModel.setKind(stack, EquipmentKind.STACK)
+        assertEquals(12, pulley { true }.stack)
+
+        viewModel.setKind(stack, EquipmentKind.FIXED)
+        assertEquals(10, pulley { it.stack == null }.weights.size)
+    }
+
+    @Test
+    fun `un equipo se puede crear ya con placas`() = runBlocking {
+        val viewModel = gymViewModel(1)
+        viewModel.addEquipment("Polea vieja", EquipmentKind.STACK) {}
+        val state = viewModel.state.await { state -> state.equipment.any { it.type.name == "Polea vieja" && it.stack != null } }
+        assertEquals(EquipmentKind.STACK, state.equipment.last().kind)
     }
 
     // --- Hoy ---
@@ -466,6 +506,36 @@ class ViewModelsTest {
         val first = workoutViewModel().training()
         assertEquals(1, first.setNumber)
         assertEquals(kg(62.5), first.weight)
+    }
+
+    @Test
+    fun `si a mitad del entrenamiento el equipo pasa a placas se vuelve a elegir`() = runBlocking {
+        val before = workoutViewModel()
+        before.start()
+        before.saveSet(rir = 0)
+        before.training { it.setNumber == 2 }
+
+        repository.countStack(1, 1)
+        val after = workoutViewModel()
+        assertTrue(after.training { it.setNumber == 2 }.mustChooseWeight)
+        after.chooseWeight(Weight(3.0, WeightUnit.STACK))
+        after.changeWeight(up = true)
+        after.saveSet(rir = 0)
+        assertEquals(Weight(4.0, WeightUnit.STACK), after.training { it.setNumber == 3 }.weight)
+    }
+
+    @Test
+    fun `una serie en placas se corrige en placas aunque el equipo ya tenga numeros`() = runBlocking {
+        val id = repository.insertSetRecord(
+            SetRecord(
+                sessionId = repository.createWorkoutSession(1), exerciseId = 3, setNumber = 1, targetReps = 15,
+                weightUsed = 5.0, unit = WeightUnit.STACK, repsCompleted = 15, rir = 0
+            )
+        ).id
+        val viewModel = SetViewModel(repository, SavedStateHandle(mapOf("setId" to id))).tracked()
+        viewModel.correction.await { true }
+        viewModel.changeWeight(up = true)
+        assertEquals(Weight(6.0, WeightUnit.STACK), viewModel.correction.await { it.record.weightUsed != 5.0 }.weight)
     }
 
     @Test

@@ -1,7 +1,6 @@
 package com.example.lemonpieapp.domain
 
 import com.example.lemonpieapp.data.entities.LoadType
-import com.example.lemonpieapp.data.entities.UnitSystem
 import com.example.lemonpieapp.data.entities.WeightUnit
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -16,25 +15,41 @@ private const val SAME_KG = 1e-6
 private const val SCALE = 1000
 
 /**
- * Pesos que se pueden armar con un equipo, de menor a mayor.
+ * Pesos que se pueden armar con un equipo, de menor a mayor. Son todos comparables entre sí.
  *
  * @param own pesos cargados para el equipo: las mancuernas, los pasos de la polea o las barras.
  * @param plates discos del gimnasio. Solo cuentan en equipos [LoadType.PLATE_LOADED].
  */
-fun availableWeights(loadType: LoadType, own: List<Weight>, plates: List<Weight>): List<Weight> = when (loadType) {
-    LoadType.DIRECT, LoadType.PLATES -> own
-    LoadType.PLATE_LOADED -> barLoads(own, plates)
-    LoadType.BODYWEIGHT -> emptyList()
-}.distinct().sortedBy { it.kg }
+fun availableWeights(loadType: LoadType, own: List<Weight>, plates: List<Weight>): List<Weight> {
+    val marked = own.filter { it.unit != WeightUnit.STACK }
+    return when (loadType) {
+        // Si se cuentan placas, los pesos que tenía antes quedan guardados pero no se usan.
+        LoadType.DIRECT -> own.stackSize()?.let(::stackWeights) ?: marked
+        LoadType.PLATES -> marked
+        LoadType.PLATE_LOADED -> barLoads(marked, plates)
+        LoadType.BODYWEIGHT -> emptyList()
+    }.distinct().sortedBy { it.load }
+}
 
-/** Pesos para cuando el gimnasio no tiene ninguno cargado de ese equipo, así igual se puede entrenar. */
-fun genericWeights(units: UnitSystem): List<Weight> =
-    if (units == UnitSystem.LB) (1..120).map { Weight(it * 5.0, WeightUnit.LB) }
-    else (1..120).map { Weight(it * 2.5, WeightUnit.KG) }
+/** El tope de placas que puede tener un equipo. */
+const val MAX_STACK = 50
+
+/** Cuántas placas tiene el equipo, o null si sus pesos están marcados. */
+fun List<Weight>.stackSize(): Int? = filter { it.unit == WeightUnit.STACK }.maxOfOrNull { it.value.toInt() }
+
+/** De una placa hasta todas. */
+private fun stackWeights(size: Int): List<Weight> = (1..size).map { Weight(it.toDouble(), WeightUnit.STACK) }
+
+/** Pesos para cuando no hay ninguno cargado de ese equipo, así igual se puede entrenar. */
+fun genericWeights(unit: WeightUnit): List<Weight> = when (unit) {
+    WeightUnit.KG -> (1..120).map { Weight(it * 2.5, unit) }
+    WeightUnit.LB -> (1..120).map { Weight(it * 5.0, unit) }
+    WeightUnit.STACK -> stackWeights(MAX_STACK)
+}
 
 /** El peso que sigue a [current] hacia arriba o hacia abajo, aunque [current] no esté en la lista. */
 fun List<Weight>.step(current: Weight, up: Boolean): Weight =
-    (if (up) firstOrNull { it.kg > current.kg + SAME_KG } else lastOrNull { it.kg < current.kg - SAME_KG }) ?: current
+    (if (up) firstOrNull { it.load > current.load + SAME_KG } else lastOrNull { it.load < current.load - SAME_KG }) ?: current
 
 private fun barLoads(bars: List<Weight>, plates: List<Weight>): List<Weight> {
     // Una prensa o similar puede no tener barra: el peso es solo el de los discos.

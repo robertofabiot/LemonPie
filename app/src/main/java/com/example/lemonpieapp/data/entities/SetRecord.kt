@@ -25,7 +25,7 @@ data class SetRecord(
     val exerciseId: Int,
     val setNumber: Int,
     val targetReps: Int,
-    /** Peso total con barra, el de una sola con mancuernas y 0 en ejercicios sin peso. */
+    /** Peso total con barra, el de una sola con mancuernas, cuántas placas o 0 en ejercicios sin peso. */
     val weightUsed: Double,
     val unit: WeightUnit,
     val repsCompleted: Int,

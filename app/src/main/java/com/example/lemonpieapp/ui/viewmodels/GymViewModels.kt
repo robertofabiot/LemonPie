@@ -41,8 +41,23 @@ class SettingsViewModel @Inject constructor(
     }
 }
 
-/** Un equipo y los pesos que hay de él en el gimnasio, de menor a mayor. */
-data class Equipment(val type: EquipmentType, val weights: List<Inventory>)
+/** Cómo se elige el peso de un equipo. */
+enum class EquipmentKind { FIXED, WITH_PLATES, STACK }
+
+/**
+ * Un equipo y los pesos que hay de él en el gimnasio, de menor a mayor.
+ *
+ * @param stack cuántas placas tiene, o null si sus pesos están marcados.
+ * @param usedBy los ejercicios que se hacen con él. Mientras haya alguno, no se puede borrar.
+ */
+data class Equipment(val type: EquipmentType, val weights: List<Inventory>, val stack: Int?, val usedBy: List<String>) {
+    val kind: EquipmentKind
+        get() = when {
+            type.loadType == LoadType.PLATE_LOADED -> EquipmentKind.WITH_PLATES
+            stack != null -> EquipmentKind.STACK
+            else -> EquipmentKind.FIXED
+        }
+}
 
 data class GymState(val gym: GymProfile, val equipment: List<Equipment>)
 
@@ -59,19 +74,30 @@ class GymViewModel @Inject constructor(
     val state: StateFlow<GymState?> = combine(
         repository.getAllGymProfiles(),
         repository.getInventoryForProfile(gymId),
-        repository.equipmentTypes
-    ) { gyms, inventory, types ->
-        val weights = inventory.sortedBy { Weight(it.weightValue, it.unit).kg }.groupBy { it.equipmentTypeId }
+        repository.equipmentTypes,
+        repository.exercises
+    ) { gyms, inventory, types, exercises ->
+        val (stacks, marked) = inventory.partition { it.unit == WeightUnit.STACK }
+        val weights = marked.sortedBy { Weight(it.weightValue, it.unit).load }.groupBy { it.equipmentTypeId }
         gyms.find { it.id == gymId }?.let { gym ->
-            GymState(gym, types.filter { it.loadType != LoadType.BODYWEIGHT }.map { Equipment(it, weights[it.id].orEmpty()) })
+            GymState(gym, types.filter { it.loadType != LoadType.BODYWEIGHT }.map { type ->
+                Equipment(
+                    type = type,
+                    weights = weights[type.id].orEmpty(),
+                    stack = stacks.find { it.equipmentTypeId == type.id }?.weightValue?.toInt(),
+                    usedBy = exercises.filter { it.equipmentTypeId == type.id }.map { it.name }
+                )
+            })
         }
     }.asState(viewModelScope, null)
 
     private val editedName = MutableStateFlow<String?>(null)
+    private val editedEquipment = MutableStateFlow<Pair<Int, String>?>(null)
 
     init {
         // Guarda los cambios de a uno y en orden, aunque se escriba rápido.
         viewModelScope.launch { editedName.filterNotNull().collect { repository.renameGymProfile(gymId, it) } }
+        viewModelScope.launch { editedEquipment.filterNotNull().collect { (id, name) -> repository.renameEquipmentType(id, name) } }
     }
 
     fun rename(name: String) {
@@ -107,10 +133,38 @@ class GymViewModel @Inject constructor(
         viewModelScope.launch { repository.deleteInventory(weight) }
     }
 
-    fun addEquipment(name: String, usesPlates: Boolean, onDone: () -> Unit) {
-        val loadType = if (usesPlates) LoadType.PLATE_LOADED else LoadType.DIRECT
+    // --- Equipo. Es el mismo en todos los gimnasios: en cada uno cambian los pesos, o si se cuentan placas. ---
+
+    fun addEquipment(name: String, kind: EquipmentKind, onDone: () -> Unit) {
         viewModelScope.launch {
-            repository.addEquipmentType(name.trim(), loadType)
+            val id = repository.addEquipmentType(name.trim(), kind.loadType)
+            if (kind == EquipmentKind.STACK) repository.countStack(gymId, id)
+            onDone()
+        }
+    }
+
+    fun renameEquipment(equipmentTypeId: Int, name: String) {
+        if (name.isNotBlank()) editedEquipment.value = equipmentTypeId to name.trim()
+    }
+
+    fun setKind(equipment: Equipment, kind: EquipmentKind) {
+        if (kind == equipment.kind) return
+        viewModelScope.launch {
+            if (kind == EquipmentKind.STACK) repository.countStack(gymId, equipment.type.id)
+            else repository.stopCountingStack(gymId, equipment.type.id, kind.loadType)
+        }
+    }
+
+    fun changeStack(equipmentTypeId: Int, change: Int) {
+        viewModelScope.launch { repository.changeStack(gymId, equipmentTypeId, change) }
+    }
+
+    private val EquipmentKind.loadType: LoadType
+        get() = if (this == EquipmentKind.WITH_PLATES) LoadType.PLATE_LOADED else LoadType.DIRECT
+
+    fun deleteEquipment(equipmentTypeId: Int, onDone: () -> Unit) {
+        viewModelScope.launch {
+            repository.removeEquipmentType(equipmentTypeId)
             onDone()
         }
     }

@@ -67,4 +67,17 @@ interface InventoryDao {
 
     @Delete
     suspend fun deleteInventory(inventory: Inventory): Int
+
+    // Placas: una sola fila con cuántas tiene el equipo.
+    @Query("DELETE FROM inventory WHERE gymProfileId = :gymProfileId AND equipmentTypeId = :equipmentTypeId AND unit = 'STACK'")
+    suspend fun deleteStack(gymProfileId: Int, equipmentTypeId: Int): Int
+
+    /** Suma sobre el valor guardado, y no sobre el que se ve, para no perder pasos al ir rápido. */
+    @Query(
+        """
+        UPDATE inventory SET weightValue = MIN(MAX(weightValue + :change, 1), :max)
+        WHERE gymProfileId = :gymProfileId AND equipmentTypeId = :equipmentTypeId AND unit = 'STACK'
+        """
+    )
+    suspend fun changeStack(gymProfileId: Int, equipmentTypeId: Int, change: Int, max: Int): Int
 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.example.lemonpieapp.domain.Weight
 import com.example.lemonpieapp.ui.formatWeight
 import com.example.lemonpieapp.ui.theme.SoftInk
+import com.example.lemonpieapp.ui.unitLabel
 
 /** En teléfonos bajos se achican los números antes de tener que deslizar. */
 fun numberHeight(available: Dp): Dp = ((available - 400.dp) / 2.4f).coerceIn(68.dp, 120.dp)
@@ -57,7 +58,7 @@ fun SetNumbers(
                 title()
                 Box(Modifier.heightIn(min = numberHeight * 0.3f)) { note() }
                 if (weight != null) {
-                    BigNumber(formatWeight(weight.value), weight.kg, weight.unit.label, "peso", numberHeight, onWeight, weightModifier)
+                    BigNumber(formatWeight(weight.value), weight.load, weight.unitLabel, "peso", numberHeight, onWeight, weightModifier)
                     Spacer(Modifier.heightIn(min = numberHeight * 0.18f))
                 }
                 val unit = if (isUnilateral) "repeticiones por lado" else "repeticiones"

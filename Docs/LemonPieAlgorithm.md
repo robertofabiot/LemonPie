@@ -433,6 +433,13 @@ LemonPie compara todos los pesos en kg y los muestra en la unidad en que están 
 * Una barra se carga con discos de su misma unidad. Si no hay, se convierten los de la otra.
 * Un equipo de discos sin barra cargada, como una prensa, cuenta solo los discos.
 
+## Placas
+
+Hay poleas y máquinas sin números. En ellas se anota cuántas placas se levantan:
+
+* Las reglas son las mismas, con un paso de una placa. De 5 placas sube a 6 (`5 × 1.05 = 5.25`) y baja a 4 (`5 × 0.90 = 4.5`).
+* Una placa no se convierte a kilos, porque no se sabe cuánto pesa. Si un ejercicio se hizo de las dos formas, cada una lleva su propia historia, y la primera vez con placas se elige con cuántas empezar.
+
 ## Ejercicios sin peso
 
 No tienen inventario y progresan en repeticiones. Si el promedio alcanza el objetivo, la próxima vez pide una más; si no, lo repite.

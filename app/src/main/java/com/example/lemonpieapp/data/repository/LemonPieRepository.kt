@@ -15,7 +15,9 @@ import com.example.lemonpieapp.data.entities.RoutineExerciseWithExercise
 import com.example.lemonpieapp.data.entities.SetRecord
 import com.example.lemonpieapp.data.entities.SetWithExercise
 import com.example.lemonpieapp.data.entities.UnitSystem
+import com.example.lemonpieapp.data.entities.WeightUnit
 import com.example.lemonpieapp.data.entities.WorkoutSession
+import com.example.lemonpieapp.domain.MAX_STACK
 import com.example.lemonpieapp.domain.PlannedExercise
 import com.example.lemonpieapp.domain.Squeeze
 import com.example.lemonpieapp.domain.WeekDay
@@ -129,7 +131,7 @@ class LemonPieRepository @Inject constructor(
                 val plates = types.filter { it.loadType == LoadType.PLATES }.flatMap { byType[it.id].orEmpty() }
                 types.filter { it.loadType != LoadType.BODYWEIGHT }.associate { type ->
                     type.id to availableWeights(type.loadType, byType[type.id].orEmpty(), plates)
-                        .ifEmpty { genericWeights(gym?.unitSystem ?: UnitSystem.KG) }
+                        .ifEmpty { genericWeights(if (gym?.unitSystem == UnitSystem.LB) WeightUnit.LB else WeightUnit.KG) }
                 }
             }
         }
@@ -237,16 +239,46 @@ class LemonPieRepository @Inject constructor(
     }
 
     // --- Categorías de equipo ---
-    val equipmentTypes: Flow<List<EquipmentType>> = routineDao.getAllEquipmentTypes()
+    val equipmentTypes: Flow<List<EquipmentType>> = routineDao.getActiveEquipmentTypes()
 
-    suspend fun addEquipmentType(name: String, loadType: LoadType) {
-        routineDao.insertEquipmentType(EquipmentType(name = name, loadType = loadType))
+    /** Crea el equipo y devuelve su id. */
+    suspend fun addEquipmentType(name: String, loadType: LoadType): Int =
+        routineDao.insertEquipmentType(EquipmentType(name = name, loadType = loadType)).toInt()
+
+    suspend fun renameEquipmentType(equipmentTypeId: Int, name: String) {
+        routineDao.renameEquipmentType(equipmentTypeId, name)
     }
+
+    /**
+     * En ese gimnasio, el equipo pasa a contarse por placas. Los pesos marcados que tenía no se borran,
+     * así que con [stopCountingStack] vuelven.
+     */
+    suspend fun countStack(gymProfileId: Int, equipmentTypeId: Int) = workoutDao.inTransaction {
+        routineDao.setLoadType(equipmentTypeId, LoadType.DIRECT)
+        inventoryDao.deleteStack(gymProfileId, equipmentTypeId)
+        inventoryDao.insertInventory(
+            Inventory(gymProfileId = gymProfileId, equipmentTypeId = equipmentTypeId, weightValue = DEFAULT_STACK, unit = WeightUnit.STACK)
+        )
+    }
+
+    /** Sus pesos pasan a ser los marcados, solos o sumados a los discos según [loadType]. */
+    suspend fun stopCountingStack(gymProfileId: Int, equipmentTypeId: Int, loadType: LoadType) = workoutDao.inTransaction {
+        inventoryDao.deleteStack(gymProfileId, equipmentTypeId)
+        routineDao.setLoadType(equipmentTypeId, loadType)
+    }
+
+    suspend fun changeStack(gymProfileId: Int, equipmentTypeId: Int, change: Int) {
+        inventoryDao.changeStack(gymProfileId, equipmentTypeId, change, MAX_STACK)
+    }
+
+    /** Lo borra con sus pesos, salvo que se use en algún ejercicio. */
+    suspend fun removeEquipmentType(equipmentTypeId: Int) = routineDao.removeEquipmentType(equipmentTypeId)
 
     private companion object {
         const val DEFAULT_SETS = 3
         const val DEFAULT_REPS = 10
         const val MAX_SETS = 20
         const val MAX_REPS = 100
+        const val DEFAULT_STACK = 15.0
     }
 }

@@ -3,6 +3,8 @@ package com.example.lemonpieapp.data
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import androidx.room.Room
+import com.example.lemonpieapp.data.entities.WeightUnit
+import com.example.lemonpieapp.domain.MAX_STACK
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,9 +49,9 @@ class BackupStore @Inject constructor(
     }
 
     /** Los valores que la app no podría haber guardado, y que la base sí aceptaría. */
-    private fun Backup.isValid() = version == AppDatabase.VERSION &&
+    private fun Backup.isValid() = version in 1..AppDatabase.VERSION &&
         gyms.count { it.isActive } <= 1 &&
-        inventory.all { it.weightValue > 0 } &&
+        inventory.all { it.weightValue > 0 && (it.unit != WeightUnit.STACK || it.weightValue <= MAX_STACK) } &&
         routineExercises.all { it.targetSets > 0 && it.targetReps > 0 } &&
         sets.all { it.weightUsed >= 0 && it.repsCompleted >= 0 && it.targetReps > 0 && it.rir in 0..3 }
 

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
@@ -115,5 +116,46 @@ class AppFlowTest : AppTest() {
         tap("Empezar con 2,5\u00A0kg"); settle()
         compose.onNodeWithContentDescription("Serie 1 de 4").assertExists()
         assertEquals(1, count("repeticiones por lado"))
+    }
+
+    @Test
+    fun `un equipo se renombra y explica que pesos van en el`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Ajustes")
+        waitFor("Principal")
+        compose.mainClock.autoAdvance = false
+        tap("Principal"); settle()
+        tap("Barra"); settle()
+        assertEquals(1, count("Aquí va lo que pesa sin discos. La app le suma los de Discos, iguales a cada lado. Toca un peso para quitarlo."))
+
+        compose.onNodeWithContentDescription("Nombre del equipo").performTextReplacement("Barra olímpica"); settle()
+        tapLabel("Quitar 20 kg"); settle()
+        assertEquals(1, count("Quitaste 20\u00A0kg."))
+        tap("Deshacer"); settle()
+        compose.onNodeWithContentDescription("Quitar 20 kg").assertExists()
+
+        tapLabel("Volver"); settle()
+        assertEquals(listOf(1, 0), listOf(count("Barra olímpica"), count("Barra")))
+        tap("Discos"); settle()
+        assertEquals(listOf(0, 0), listOf(count("Pesos fijos"), count("Borrar equipo")))
+    }
+
+    @Test
+    fun `un equipo se borra solo si ningun ejercicio lo usa`() {
+        waitFor("¿Qué entrenas hoy?")
+        tap("Ajustes")
+        waitFor("Principal")
+        compose.mainClock.autoAdvance = false
+        tap("Principal"); settle()
+        tap("Barra"); settle()
+        tap("Borrar equipo"); settle()
+        assertEquals(1, count("Press de banca y Press militar se hacen con este equipo. Cámbialo ahí antes de borrarlo."))
+        tap("Entendido"); settle()
+        tapLabel("Volver"); settle()
+
+        tap("Mancuernas"); settle()
+        tap("Borrar equipo"); settle()
+        tap("Borrar"); settle()
+        assertEquals(listOf(1, 0), listOf(count("Barra"), count("Mancuernas")))
     }
 }

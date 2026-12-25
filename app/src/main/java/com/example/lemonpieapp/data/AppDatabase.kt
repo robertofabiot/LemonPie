@@ -1,5 +1,6 @@
 package com.example.lemonpieapp.data
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.example.lemonpieapp.data.dao.BackupDao
@@ -31,7 +32,8 @@ import com.example.lemonpieapp.data.entities.WorkoutSession
         GymProfile::class
     ],
     version = AppDatabase.VERSION,
-    exportSchema = true
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)]
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun routineDao(): RoutineDao
@@ -40,6 +42,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun backupDao(): BackupDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }

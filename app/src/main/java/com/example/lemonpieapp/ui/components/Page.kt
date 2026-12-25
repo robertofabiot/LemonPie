@@ -247,16 +247,20 @@ fun PromptPage(
     }
 }
 
-/** Pregunta antes de perder algo que no se puede recuperar. */
+/** Pregunta antes de perder algo que no se puede recuperar. Con [onConfirm] en null solo avisa que no se puede. */
 @Composable
-fun Confirm(question: String, detail: String, onConfirm: () -> Unit, onDismiss: () -> Unit, action: String = "Borrar") {
+fun Confirm(question: String, detail: String, onConfirm: (() -> Unit)?, onDismiss: () -> Unit, action: String = "Borrar") {
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(horizontal = PageMargin),
         properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(question) },
         text = { Text(detail) },
-        confirmButton = { TextAction(action, { onDismiss(); onConfirm() }, Modifier.padding(horizontal = 12.dp)) },
-        dismissButton = { TextAction("Cancelar", onDismiss, Modifier.padding(horizontal = 12.dp), color = SoftInk) }
+        confirmButton = {
+            TextAction(if (onConfirm == null) "Entendido" else action, { onDismiss(); onConfirm?.invoke() }, Modifier.padding(horizontal = 12.dp))
+        },
+        dismissButton = {
+            if (onConfirm != null) TextAction("Cancelar", onDismiss, Modifier.padding(horizontal = 12.dp), color = SoftInk)
+        }
     )
 }
